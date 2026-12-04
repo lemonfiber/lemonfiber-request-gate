@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:8ef423c1facde744ec330edce9bebe4c3eede10c4824f103a5a22b685b6286c1",
+  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:3f2cff52559c126c8a161d833beed5c9448950f1932b7e62f7b93924e04b839e",
   "note": "Asked without the plugin's key: the kit refuses it before the gate's holding is reached.",
   "request": {"method": "POST", "path": "/lemonfiber/request.gate/v1/admit", "accept": "application/json"},
   "response": {"status": 401}
