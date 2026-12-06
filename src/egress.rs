@@ -5,7 +5,8 @@
 //! over a network the two share alone, as an HTTPS proxy: the gate asks for a tunnel to
 //! plex.tv's port 443 and runs its own TLS to plex.tv through it, so nothing here reads what
 //! it carries. A tunnel to anywhere else, and every other request, is refused and carried
-//! nowhere. It answers its own health on the same port.
+//! nowhere, its health asked for included: the image's health check reads that refusal as
+//! the egress being up.
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -30,11 +31,9 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// What a tunnel opened is answered with.
 const OPENED: &[u8] = b"HTTP/1.1 200 Connection established\r\n\r\n";
 
-/// What its health is answered with.
-const HEALTHY: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-
-/// What every other request is answered with.
-const REFUSED: &[u8] = b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+/// What every request but a tunnel to plex.tv is answered with.
+pub(crate) const REFUSED: &[u8] =
+    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
 /// What a tunnel to plex.tv that could not be opened is answered with.
 const UNREACHED: &[u8] =
@@ -45,14 +44,12 @@ const UNREACHED: &[u8] =
 pub(crate) enum Asked {
     /// A tunnel to plex.tv's port 443.
     Tunnel,
-    /// Its health.
-    Health,
     /// Anything else.
     Other,
 }
 
 /// What the request whose head is `head` asks: a tunnel to plex.tv's port 443 named exactly,
-/// its health, or anything else.
+/// or anything else.
 pub(crate) fn asked(head: &str) -> Asked {
     let mut words = head.lines().next().unwrap_or_default().split(' ');
     match (words.next(), words.next(), words.next(), words.next()) {
@@ -61,7 +58,6 @@ pub(crate) fn asked(head: &str) -> Asked {
         {
             Asked::Tunnel
         }
-        (Some("GET"), Some(crate::serving::HEALTH), Some(_), None) => Asked::Health,
         _ => Asked::Other,
     }
 }
@@ -130,9 +126,6 @@ async fn carried(mut stream: TcpStream, plex_tv: &str) {
         return;
     };
     match asked(&head) {
-        Asked::Health => {
-            let _ = stream.write_all(HEALTHY).await;
-        }
         Asked::Other => {
             let _ = stream.write_all(REFUSED).await;
         }

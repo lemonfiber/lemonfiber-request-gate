@@ -1,4 +1,5 @@
-//! The manifest's asks, held to the media the gate routes.
+//! The manifest, its asks held to the media the gate routes and its services to the
+//! containment the gate runs under.
 
 use lemonfiber_ports::media::{Kind, MEDIA};
 use serde::Deserialize;
@@ -84,4 +85,93 @@ fn an_ask_naming_other_media_than_the_gate_routes_is_a_fault() {
 #[test]
 fn a_manifest_that_is_not_toml_is_a_fault() {
     assert_eq!(faults("[[ask"), ["the manifest is not TOML"]);
+}
+
+/// Each `[[service]]` of `manifest`.
+fn declared(manifest: &str) -> Vec<toml::Table> {
+    toml::from_str::<toml::Table>(manifest)
+        .ok()
+        .and_then(|read| read.get("service").and_then(toml::Value::as_array).cloned())
+        .into_iter()
+        .flatten()
+        .filter_map(|service| service.as_table().cloned())
+        .collect()
+}
+
+/// What would publish a port, take the data root or a mount, or loosen a service's hold.
+const LOOSENING: [&str; 6] = ["port", "bind", "publish", "takes_data", "mount", "shape"];
+
+/// Each `[[service]]` of `manifest` by its id, with what it declares of [`LOOSENING`] and
+/// whether its posture is other than `confined`, and the service it carries out of the
+/// machine where it is an egress.
+fn services(manifest: &str) -> Vec<(String, Vec<String>, Option<String>)> {
+    declared(manifest)
+        .iter()
+        .map(|service| {
+            let text = |key: &str| service.get(key).and_then(toml::Value::as_str);
+            let mut loosened: Vec<String> = LOOSENING
+                .into_iter()
+                .filter(|key| service.contains_key(*key))
+                .map(str::to_owned)
+                .collect();
+            if text("posture") != Some("confined") {
+                loosened.push("posture".to_owned());
+            }
+            let carries = service
+                .get("network")
+                .and_then(|network| network.get("egress_for"))
+                .and_then(toml::Value::as_str)
+                .map(str::to_owned);
+            (text("id").unwrap_or_default().to_owned(), loosened, carries)
+        })
+        .collect()
+}
+
+#[test]
+fn the_gate_and_its_egress_are_confined_and_publish_take_and_mount_nothing() {
+    assert_eq!(
+        services(MANIFEST),
+        [
+            ("request-gate".to_owned(), Vec::new(), None),
+            (
+                "request-gate-egress".to_owned(),
+                Vec::new(),
+                Some("request-gate".to_owned())
+            ),
+        ]
+    );
+    assert_eq!(
+        services("[[service]]\nid = \"loose\"\nport = 80\nposture = \"standard\"\n"),
+        [(
+            "loose".to_owned(),
+            vec!["port".to_owned(), "posture".to_owned()],
+            None
+        )]
+    );
+}
+
+#[test]
+fn the_gate_reaches_plex_tv_through_its_egress_on_the_port_the_egress_listens_on() {
+    let declared = declared(MANIFEST);
+    let of = |id: &str| {
+        declared
+            .iter()
+            .find(|service| service.get("id").and_then(toml::Value::as_str) == Some(id))
+    };
+    let through = of("request-gate")
+        .and_then(|gate| gate.get("env"))
+        .and_then(|env| env.get("LEMONFIBER_REQUEST_GATE_PLEX_TV_THROUGH"))
+        .and_then(toml::Value::as_str);
+    let listens = of("request-gate-egress")
+        .and_then(|egress| egress.get("listens"))
+        .and_then(toml::Value::as_integer);
+
+    assert_eq!(
+        through.map(str::to_owned),
+        Some(format!(
+            "http://request-gate-egress:{}",
+            crate::egress::PORT
+        ))
+    );
+    assert_eq!(listens, Some(i64::from(crate::egress::PORT)));
 }

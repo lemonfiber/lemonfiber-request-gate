@@ -414,15 +414,19 @@ async fn refused(service: &Service, asked: &Asked) -> Response {
     StatusCode::FORBIDDEN.into_response()
 }
 
-/// Whether the service on one of this container's `ports` answers its health: the gate's,
-/// or the egress's where the image runs as the egress.
+/// How the gate's answer to its health begins.
+pub(crate) const UP: &[u8] = b"HTTP/1.1 200";
+
+/// Whether the service on one of this container's `ports` answers `GET /health` as it does
+/// when it is up, each port with how that answer begins: the gate's health, or the egress's
+/// refusal where the image runs as the egress, which answers nothing but a tunnel.
 ///
 /// The image is distroless, with no shell and no HTTP client, so its health check
 /// is this binary asking itself over loopback.
-pub(crate) async fn healthy(ports: &[u16]) -> ExitCode {
+pub(crate) async fn healthy(ports: &[(u16, &[u8])]) -> ExitCode {
     let mut answering = false;
-    for port in ports {
-        answering = answering || answers_ok(SocketAddr::from((Ipv4Addr::LOCALHOST, *port))).await;
+    for (port, up) in ports {
+        answering = answering || answers(SocketAddr::from((Ipv4Addr::LOCALHOST, *port)), up).await;
     }
     if answering {
         ExitCode::SUCCESS
@@ -431,11 +435,11 @@ pub(crate) async fn healthy(ports: &[u16]) -> ExitCode {
     }
 }
 
-/// Whether `at` answers `GET /health` with `200`.
-async fn answers_ok(at: SocketAddr) -> bool {
+/// Whether `at` answers `GET /health` with an answer beginning `up`.
+async fn answers(at: SocketAddr, up: &[u8]) -> bool {
     health_answer(at)
         .await
-        .is_some_and(|answer| answer.starts_with(b"HTTP/1.1 200"))
+        .is_some_and(|answer| answer.starts_with(up))
 }
 
 /// What `at` answers to `GET /health`, where it answers at all.
