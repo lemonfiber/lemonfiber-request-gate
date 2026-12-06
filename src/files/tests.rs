@@ -1,6 +1,6 @@
 use crate::formats::gate::{File, Outcome, Record};
 
-use super::{Files, Routes};
+use super::{now, Files, Routes};
 use crate::fake::{Config, TV_TOKEN};
 
 #[tokio::test]
@@ -30,6 +30,7 @@ async fn a_route_accepts_its_token_and_no_call_without_one() {
 async fn each_entry_is_added_after_the_last() {
     let config = Config::new("record");
     let files = Files::new(config.path());
+    let before = now();
 
     assert!(
         files
@@ -57,6 +58,12 @@ async fn each_entry_is_added_after_the_last() {
         seen,
         [(1, "tv", Outcome::Refused), (2, "movies", Outcome::Removed)]
     );
+    let after = now();
+    assert!(before > 0);
+    assert!(record
+        .entries
+        .iter()
+        .all(|one| (before..=after).contains(&one.at)));
 }
 
 #[tokio::test]

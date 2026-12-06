@@ -127,7 +127,13 @@ async fn main() -> ExitCode {
             }
             ExitCode::FAILURE
         }
-        Some("health") => serving::healthy(&[LISTEN.port(), egress::PORT]).await,
+        Some("health") => {
+            serving::healthy(&[
+                (LISTEN.port(), serving::UP),
+                (egress::PORT, egress::REFUSED),
+            ])
+            .await
+        }
         Some("version") => {
             println!("request-gate {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS

@@ -8,7 +8,7 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use super::{answers_ok, healthy, routes, serve};
+use super::{answers, healthy, routes, serve, UP};
 use crate::fake::{ask, curate, curated, upstream, Config, MOVIES_TOKEN, TV_TOKEN};
 
 #[tokio::test]
@@ -364,8 +364,8 @@ async fn the_health_check_reads_a_serving_service_as_healthy() {
     let app = routes(config.service());
     tokio::spawn(async move { axum::serve(listener, app).await });
 
-    assert!(answers_ok(at).await);
-    assert_eq!(healthy(&[at.port()]).await, ExitCode::SUCCESS);
+    assert!(answers(at, UP).await);
+    assert_eq!(healthy(&[(at.port(), UP)]).await, ExitCode::SUCCESS);
 }
 
 #[tokio::test]
@@ -378,8 +378,8 @@ async fn the_health_check_reads_nothing_listening_as_unhealthy() {
     };
     drop(listener);
 
-    assert!(!answers_ok(at).await);
-    assert_eq!(healthy(&[at.port()]).await, ExitCode::FAILURE);
+    assert!(!answers(at, UP).await);
+    assert_eq!(healthy(&[(at.port(), UP)]).await, ExitCode::FAILURE);
 }
 
 #[tokio::test]
@@ -402,10 +402,12 @@ async fn the_health_check_reads_the_egress_as_healthy_where_the_image_runs_as_th
         .await
     });
 
+    let refusing = crate::egress::REFUSED;
     assert_eq!(
-        healthy(&[gate_at.port(), egress_at.port()]).await,
+        healthy(&[(gate_at.port(), UP), (egress_at.port(), refusing)]).await,
         ExitCode::SUCCESS
     );
+    assert_eq!(healthy(&[(egress_at.port(), UP)]).await, ExitCode::FAILURE);
 }
 
 #[tokio::test]

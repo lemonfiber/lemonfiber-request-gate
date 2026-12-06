@@ -25,11 +25,11 @@ fn only_a_tunnel_to_plex_tvs_port_443_named_exactly_is_carried() {
         "CONNECT plex.tv:443 SPDY/3\r\n\r\n",
         "GET https://plex.tv/users/account.json HTTP/1.1\r\n\r\n",
         "POST /health HTTP/1.1\r\n\r\n",
+        "GET /health HTTP/1.1\r\n\r\n",
         "",
     ] {
         assert_eq!(asked(head), Asked::Other, "{head:?}");
     }
-    assert_eq!(asked("GET /health HTTP/1.1\r\n\r\n"), Asked::Health);
 }
 
 /// An upstream standing in for plex.tv that echoes whatever it is sent, and the egress in
@@ -97,6 +97,46 @@ async fn a_tunnel_to_plex_tv_carries_what_is_sent_both_ways_and_reads_none_of_it
 }
 
 #[tokio::test]
+async fn the_gates_account_read_runs_its_own_tls_to_plex_tv_through_the_tunnel() {
+    let served = egress().await;
+    assert!(served.is_some());
+    let Some((at, upstream)) = served else {
+        return;
+    };
+    let through = crate::serving::through(Some(&format!("http://{at}")));
+    assert!(through.is_ok());
+    let Ok(through) = through else {
+        return;
+    };
+    let asking = tokio::spawn(async move {
+        crate::plextv::PlexTv::at(crate::plextv::BASE, through)
+            .owner("a-token")
+            .await
+    });
+
+    let carried = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        let (mut stream, _) = upstream.accept().await.ok()?;
+        let mut hello = vec![0_u8; 512];
+        let count = stream.read(&mut hello).await.ok()?;
+        hello.truncate(count);
+        Some(hello)
+    })
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or_default();
+
+    assert_eq!(
+        carried.first(),
+        Some(&0x16),
+        "a TLS handshake, not plain text"
+    );
+    assert!(carried.windows(7).any(|seen| seen == b"plex.tv"));
+    assert!(!carried.windows(4).any(|seen| seen == b"GET "));
+    asking.abort();
+}
+
+#[tokio::test]
 async fn a_tunnel_anywhere_else_or_any_other_request_is_refused_and_carried_nowhere() {
     let served = egress().await;
     assert!(served.is_some());
@@ -108,6 +148,7 @@ async fn a_tunnel_anywhere_else_or_any_other_request_is_refused_and_carried_nowh
         b"CONNECT example.org:443 HTTP/1.1\r\n\r\n".as_slice(),
         b"CONNECT discover.provider.plex.tv:443 HTTP/1.1\r\n\r\n",
         b"GET http://plex.tv/ HTTP/1.1\r\nHost: plex.tv\r\n\r\n",
+        b"GET /health HTTP/1.1\r\nHost: egress\r\n\r\n",
         b"no request at all",
     ] {
         let answered = answer(at, asked, 64).await;
@@ -120,19 +161,6 @@ async fn a_tunnel_anywhere_else_or_any_other_request_is_refused_and_carried_nowh
     let accepted =
         tokio::time::timeout(std::time::Duration::from_millis(200), upstream.accept()).await;
     assert!(accepted.is_err());
-}
-
-#[tokio::test]
-async fn its_health_is_answered_on_its_own_port() {
-    let served = egress().await;
-    assert!(served.is_some());
-    let Some((at, _upstream)) = served else {
-        return;
-    };
-
-    let answered = answer(at, b"GET /health HTTP/1.1\r\nHost: egress\r\n\r\n", 64).await;
-
-    assert!(answered.starts_with(b"HTTP/1.1 200"));
 }
 
 #[tokio::test]
