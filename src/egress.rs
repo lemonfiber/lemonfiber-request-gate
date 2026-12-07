@@ -7,12 +7,21 @@
 //! it carries. A tunnel to anywhere else, and every other request, is refused and carried
 //! nowhere, its health asked for included: the image's health check reads that refusal as
 //! the egress being up.
+//!
+//! plex.tv is resolved before a tunnel to it is opened, and refused where any address it
+//! stands for is not out on the internet, as the core's `lemonfiber-outward` classes
+//! addresses: an answer naming this machine or the network it sits on would carry the gate
+//! inside. The tunnel connects to the addresses that check passed, never to the name, so
+//! the name is not asked again.
 
 use std::future::Future;
 use std::net::SocketAddr;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
+use lemonfiber_outward::{outward, Inward};
+use lemonfiber_ports::resolve::Resolver;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
@@ -20,7 +29,13 @@ use tokio::net::{TcpListener, TcpStream};
 pub(crate) const PORT: u16 = 3128;
 
 /// The one place it carries anything to, as a tunnel names it.
-pub(crate) const PLEX_TV: &str = "plex.tv:443";
+const PLEX_TV: &str = "plex.tv:443";
+
+/// The one host it carries anything to.
+const HOST: &str = "plex.tv";
+
+/// The port it reaches that host on.
+const REACHED: u16 = 443;
 
 /// The most of a request's head it reads before it refuses it.
 const HEAD: usize = 8 * 1024;
@@ -62,6 +77,74 @@ pub(crate) fn asked(head: &str) -> Asked {
     }
 }
 
+/// Every address plex.tv stands for at its port 443, each out on the internet, as
+/// `resolver` answers it.
+///
+/// # Errors
+///
+/// Where `resolver` cannot say what the name stands for, it stands for nothing, or any
+/// address it stands for is not out on the internet, even beside one that is.
+pub(crate) async fn reached(resolver: &dyn Resolver) -> Result<Vec<SocketAddr>, Inward> {
+    let addresses = outward(resolver, HOST, REACHED).await?;
+    Ok(addresses
+        .into_iter()
+        .map(|address| SocketAddr::new(address, REACHED))
+        .collect())
+}
+
+/// What opens a tunnel's connection to the addresses plex.tv was just checked against.
+pub(crate) trait Connecting: Send + Sync {
+    /// A connection to the first of `to` that takes one, or why none did.
+    fn connected<'a>(
+        &'a self,
+        to: &'a [SocketAddr],
+    ) -> Pin<Box<dyn Future<Output = std::io::Result<TcpStream>> + Send + 'a>>;
+}
+
+/// Straight to the addresses, over the container's own network.
+pub(crate) struct Direct;
+
+impl Connecting for Direct {
+    fn connected<'a>(
+        &'a self,
+        to: &'a [SocketAddr],
+    ) -> Pin<Box<dyn Future<Output = std::io::Result<TcpStream>> + Send + 'a>> {
+        Box::pin(TcpStream::connect(to))
+    }
+}
+
+/// What a tunnel to plex.tv is answered with where it is not opened, and why, said in the
+/// answer's body.
+pub(crate) fn declined(why: &Inward) -> Vec<u8> {
+    let (status, said) = match why {
+        Inward::Internal(address) => (
+            "403 Forbidden",
+            format!("{HOST} stands for {address}, which is not out on the internet"),
+        ),
+        Inward::Unresolved(said) => (
+            "502 Bad Gateway",
+            format!("{HOST} could not be resolved: {said}"),
+        ),
+        Inward::Nowhere | Inward::Nameless => {
+            ("502 Bad Gateway", format!("{HOST} stands for no address"))
+        }
+    };
+    format!(
+        "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{said}",
+        said.len()
+    )
+    .into_bytes()
+}
+
+/// What tells the egress where plex.tv is and what opens each tunnel to it.
+#[derive(Clone)]
+pub(crate) struct Carrying {
+    /// What says which addresses plex.tv stands for.
+    pub(crate) resolver: Arc<dyn Resolver>,
+    /// What connects a tunnel to the addresses plex.tv was checked against.
+    pub(crate) connecting: Arc<dyn Connecting>,
+}
+
 /// What tells the egress to stop.
 pub(crate) type Stopping = Pin<Box<dyn Future<Output = ()> + Send>>;
 
@@ -77,47 +160,48 @@ impl Accepting for TcpListener {
     }
 }
 
-/// Carry tunnels to plex.tv, reached at `plex_tv`, for each connection on `at`, until one
-/// cannot be taken or `stopped` resolves; why it stopped, or nothing where it was told to.
+/// Carry tunnels to plex.tv, as `carrying` reaches it, for each connection on `at`, until
+/// one cannot be taken or `stopped` resolves; why it stopped, or nothing where it was told
+/// to.
 pub(crate) async fn serve_at(
     at: SocketAddr,
-    plex_tv: String,
+    carrying: Carrying,
     stopped: Stopping,
 ) -> Option<std::io::Error> {
     match TcpListener::bind(at).await {
-        Ok(listener) => serve(&listener, plex_tv, stopped).await,
+        Ok(listener) => serve(&listener, carrying, stopped).await,
         Err(error) => Some(error),
     }
 }
 
-/// Carry tunnels to plex.tv, reached at `plex_tv`, for each connection `accepting` hands
-/// over, until one cannot be taken or `stopped` resolves; why it stopped, or nothing where
-/// it was told to.
+/// Carry tunnels to plex.tv, as `carrying` reaches it, for each connection `accepting`
+/// hands over, until one cannot be taken or `stopped` resolves; why it stopped, or nothing
+/// where it was told to.
 pub(crate) async fn serve(
     accepting: &dyn Accepting,
-    plex_tv: String,
+    carrying: Carrying,
     mut stopped: Stopping,
 ) -> Option<std::io::Error> {
     loop {
         tokio::select! {
             () = &mut stopped => return None,
             accepted = accepting.accepted() => match accepted {
-                Ok(stream) => spawned(stream, &plex_tv),
+                Ok(stream) => spawned(stream, &carrying),
                 Err(error) => return Some(error),
             },
         }
     }
 }
 
-/// Carry the connection `stream` on a task of its own, to plex.tv at `plex_tv`.
-fn spawned(stream: TcpStream, plex_tv: &str) {
-    let plex_tv = plex_tv.to_owned();
-    tokio::spawn(async move { carried(stream, &plex_tv).await });
+/// Carry the connection `stream` on a task of its own, to plex.tv as `carrying` reaches it.
+fn spawned(stream: TcpStream, carrying: &Carrying) {
+    let carrying = carrying.clone();
+    tokio::spawn(async move { carried(stream, &carrying).await });
 }
 
-/// Answer the one request `stream` makes, carrying it to plex.tv at `plex_tv` where it asks
-/// for a tunnel there.
-async fn carried(mut stream: TcpStream, plex_tv: &str) {
+/// Answer the one request `stream` makes, carrying it to plex.tv as `carrying` reaches it
+/// where it asks for a tunnel there.
+async fn carried(mut stream: TcpStream, carrying: &Carrying) {
     let Ok(Some((head, rest))) = tokio::time::timeout(PATIENCE, head_of(&mut stream))
         .await
         .unwrap_or(Ok(None))
@@ -130,7 +214,17 @@ async fn carried(mut stream: TcpStream, plex_tv: &str) {
             let _ = stream.write_all(REFUSED).await;
         }
         Asked::Tunnel => {
-            let Ok(mut upstream) = TcpStream::connect(plex_tv).await else {
+            let addresses = match reached(carrying.resolver.as_ref()).await {
+                Ok(addresses) => addresses,
+                Err(why) => {
+                    if let Inward::Internal(address) = &why {
+                        eprintln!("request-gate: refused {HOST}, which stands for {address}");
+                    }
+                    let _ = stream.write_all(&declined(&why)).await;
+                    return;
+                }
+            };
+            let Ok(mut upstream) = carrying.connecting.connected(&addresses).await else {
                 let _ = stream.write_all(UNREACHED).await;
                 return;
             };

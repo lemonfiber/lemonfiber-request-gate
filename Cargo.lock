@@ -750,6 +750,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemonfiber-outward"
+version = "0.17.0"
+source = "git+https://github.com/lemonfiber/lemonfiber?rev=71dfddb44ca9e577e26329e3982464a4c9b5a95b#71dfddb44ca9e577e26329e3982464a4c9b5a95b"
+dependencies = [
+ "async-trait",
+ "lemonfiber-ports",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "lemonfiber-pinned"
 version = "0.17.0"
 source = "git+https://github.com/lemonfiber/lemonfiber?rev=71dfddb44ca9e577e26329e3982464a4c9b5a95b#71dfddb44ca9e577e26329e3982464a4c9b5a95b"
@@ -805,6 +816,7 @@ dependencies = [
  "hyper-util",
  "lemonfiber-adapter-kit",
  "lemonfiber-contract",
+ "lemonfiber-outward",
  "lemonfiber-pinned",
  "lemonfiber-ports",
  "rcgen",

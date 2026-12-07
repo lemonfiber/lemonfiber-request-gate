@@ -116,12 +116,12 @@ async fn main() -> ExitCode {
             }
         }
         Some("egress") => {
-            if let Some(stopped) = egress::serve_at(
-                EGRESS,
-                egress::PLEX_TV.to_owned(),
-                Box::pin(std::future::pending()),
-            )
-            .await
+            let carrying = egress::Carrying {
+                resolver: std::sync::Arc::new(lemonfiber_outward::resolve::Lookup),
+                connecting: std::sync::Arc::new(egress::Direct),
+            };
+            if let Some(stopped) =
+                egress::serve_at(EGRESS, carrying, Box::pin(std::future::pending())).await
             {
                 eprintln!("request-gate: the egress is not answered on {EGRESS}: {stopped}");
             }

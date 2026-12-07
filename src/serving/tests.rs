@@ -396,7 +396,10 @@ async fn the_health_check_reads_the_egress_as_healthy_where_the_image_runs_as_th
     tokio::spawn(async move {
         crate::egress::serve(
             &egress,
-            "127.0.0.1:1".to_owned(),
+            crate::egress::Carrying {
+                resolver: std::sync::Arc::new(lemonfiber_outward::resolve::Lookup),
+                connecting: std::sync::Arc::new(crate::egress::Direct),
+            },
             Box::pin(std::future::pending()),
         )
         .await

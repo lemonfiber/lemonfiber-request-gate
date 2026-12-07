@@ -22,6 +22,9 @@ base64 = "0.23"
 lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "71dfddb44ca9e577e26329e3982464a4c9b5a95b" }
 lemonfiber-contract = { git = "https://github.com/lemonfiber/lemonfiber", rev = "71dfddb44ca9e577e26329e3982464a4c9b5a95b" }
 lemonfiber-ports = { git = "https://github.com/lemonfiber/lemonfiber", rev = "71dfddb44ca9e577e26329e3982464a4c9b5a95b" }
+# The ranges the egress refuses plex.tv standing for, and the resolver it asks, so it and
+# the core's check on a name refuse the same ones.
+lemonfiber-outward = { git = "https://github.com/lemonfiber/lemonfiber", rev = "71dfddb44ca9e577e26329e3982464a4c9b5a95b" }
 lemonfiber-pinned = { git = "https://github.com/lemonfiber/lemonfiber", rev = "71dfddb44ca9e577e26329e3982464a4c9b5a95b" }
 hyper = { version = "1", default-features = false, features = ["server", "http1"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "service"] }
