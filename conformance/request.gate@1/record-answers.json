@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:39868f0be499c51d7d475de787ea908d8a8a08dc0bba90edbf780932119da874",
+  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:573251503890a92a761e52e106265b917939cce845660636c9a5660c116a85f4",
   "note": "What the gate refused and what removals it passed on after the entry asked for: nothing, since no call reached it while it was recorded.",
   "request": {"method": "POST", "path": "/lemonfiber/request.gate/v1/record", "accept": "application/json"},
   "response": {
