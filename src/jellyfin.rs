@@ -11,11 +11,11 @@
 
 use std::fmt::Write;
 
+use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use axum::http::{header, HeaderName, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use base64::Engine;
-use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{json, Value};
 
 use crate::asked::{Asked, SCHEME};

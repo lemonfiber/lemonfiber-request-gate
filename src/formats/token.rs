@@ -16,7 +16,7 @@ impl TokenHash {
     /// The hash of `token`, as it is written down.
     #[must_use]
     pub fn of(token: &str) -> Self {
-        let digest = ring::digest::digest(&ring::digest::SHA256, token.as_bytes());
+        let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, token.as_bytes());
         Self(hex(digest.as_ref()))
     }
 
