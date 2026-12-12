@@ -37,7 +37,7 @@ pub(crate) fn configured(config: &Path) -> Option<Arc<ServerConfig>> {
         .ok()
         .filter(|certificates| !certificates.is_empty())?;
     let key = PrivateKeyDer::from_pem_file(directory.join(KEY)).ok()?;
-    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
         .with_safe_default_protocol_versions()
         .ok()?
         .with_no_client_auth()

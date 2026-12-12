@@ -28,12 +28,13 @@ fn certified(config: &Path) -> Option<CertificateDer<'static>> {
 async fn asked(at: SocketAddr, trusted: CertificateDer<'static>) -> Option<String> {
     let mut roots = RootCertStore::empty();
     roots.add(trusted).ok()?;
-    let client =
-        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .ok()?
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+    let client = ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .ok()?
+    .with_root_certificates(roots)
+    .with_no_client_auth();
     let stream = TcpStream::connect(at).await.ok()?;
     let mut stream = TlsConnector::from(Arc::new(client))
         .connect(ServerName::try_from("plex.tv").ok()?, stream)
