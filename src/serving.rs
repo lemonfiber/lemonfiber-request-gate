@@ -160,7 +160,8 @@ enum Served {
 /// Before the core has written the routes, every call is refused with `403`, sent
 /// nowhere and not recorded; routes it cannot read answer `503`. A call not on its
 /// route's list is refused with `403`, sent nowhere, and recorded.
-/// One on the list without the route's token is answered `401`. One on a route whose
+/// One on the list without the route's token, in every form its upstream takes it, or
+/// presenting two that differ, is answered `401`. One on a route whose
 /// media server runs a version the gate does not forward to is answered `503`, and so is
 /// one a curator answers it does not take requests by. Every other is built by the gate
 /// and sent, or answered by it, and a removal is recorded before it is asked.
@@ -195,10 +196,10 @@ async fn answer(State(service): State<Arc<Service>>, request: Request) -> Respon
     };
 
     let token = match &listed {
-        Listed::Served(Served::Jellyfin(call)) => call
-            .needs_token()
-            .then(|| asked.authorisation.get(jellyfin::TOKEN)),
-        _ => Some(asked.query.one(arr::TOKEN).ok().flatten()),
+        Listed::Served(Served::Jellyfin(call)) => {
+            call.needs_token().then(|| jellyfin::token(&asked))
+        }
+        _ => Some(arr::token(&asked)),
     };
     if let Some(token) = token {
         if !service.files.accepts(&upstream.route, token).await {

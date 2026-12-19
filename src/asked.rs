@@ -5,7 +5,7 @@
 //! request from them.
 
 use axum::body::Bytes;
-use axum::http::{header, HeaderMap, Method, Uri};
+use axum::http::{header, HeaderMap, HeaderName, Method, Uri};
 
 /// One call, as the request service made it.
 #[derive(Debug, Clone)]
@@ -77,6 +77,26 @@ impl Asked {
             body,
             path,
         }
+    }
+
+    /// The one token the call presents as `first` and in each of `headers`: nothing where
+    /// it presents none, sends one of those headers twice, or presents two that differ.
+    pub(crate) fn presented<'a>(
+        &'a self,
+        first: Option<&'a str>,
+        headers: &[HeaderName],
+    ) -> Option<&'a str> {
+        let mut tokens = Vec::from_iter(first);
+        for name in headers {
+            let mut sent = self.headers.get_all(name).iter();
+            match (sent.next(), sent.next()) {
+                (Some(one), None) => tokens.push(one.to_str().ok()?),
+                (Some(_), Some(_)) => return None,
+                (None, _) => {}
+            }
+        }
+        let (token, others) = tokens.split_first()?;
+        others.iter().all(|other| other == token).then_some(*token)
     }
 
     /// The segments after the route, as the list matches them.

@@ -52,6 +52,17 @@ const EMBY_SCHEME: &str = "Emby ";
 /// The header Emby reads a call's token from.
 const EMBY_TOKEN: HeaderName = HeaderName::from_static("x-emby-token");
 
+/// The headers a call's token is also taken from, as Jellyfin's and Emby's own API take
+/// it: Ombi sends it in the first.
+const TOKEN_HEADERS: [HeaderName; 2] =
+    [HeaderName::from_static("x-mediabrowser-token"), EMBY_TOKEN];
+
+/// The route's token `asked` presents, in its `MediaBrowser` authorisation or a token
+/// header: nothing where it presents none, a header twice, or two that differ.
+pub(crate) fn token(asked: &Asked) -> Option<&str> {
+    asked.presented(asked.authorisation.get(TOKEN), &TOKEN_HEADERS)
+}
+
 /// The field of a sign-in's answer, and of a key, that holds the token itself.
 const ACCESS_TOKEN: &str = "AccessToken";
 

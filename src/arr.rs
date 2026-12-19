@@ -10,7 +10,7 @@
 mod shown;
 mod written;
 
-use axum::http::{Method, StatusCode};
+use axum::http::{HeaderName, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use lemonfiber_ports::media::Kind;
@@ -21,8 +21,17 @@ use crate::curator::Curator;
 use crate::shape::{object, parameters, required, Shape};
 use crate::upstream::Stop;
 
-/// The query parameter the request service sends its token in.
-pub(crate) const TOKEN: &str = "apikey";
+/// The query parameter Seerr sends its token in.
+const TOKEN: &str = "apikey";
+
+/// The header Ombi sends its token in.
+const TOKEN_HEADER: HeaderName = HeaderName::from_static("x-api-key");
+
+/// The route's token `asked` presents, in the query parameter or the header the Sonarr and
+/// Radarr API take it in: nothing where it presents none, either twice, or two that differ.
+pub(crate) fn token(asked: &Asked) -> Option<&str> {
+    asked.presented(asked.query.one(TOKEN).ok()?, &[TOKEN_HEADER])
+}
 
 /// The path every call is made under, after the route.
 const API: [&str; 2] = ["api", "v3"];
