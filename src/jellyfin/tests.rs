@@ -568,6 +568,83 @@ async fn a_library_read_without_the_jellyfin_token_is_answered_401() {
 }
 
 #[tokio::test]
+async fn a_library_read_presenting_the_jellyfin_token_in_a_token_header_is_admitted() {
+    let (config, fake) = gate(
+        "reads-token-header",
+        vec![
+            json(Method::GET, "/Users", &json!([])),
+            json(Method::GET, "/Users", &json!([])),
+            json(Method::GET, "/Users", &json!([])),
+        ],
+    )
+    .await;
+    let named = seerr(OWNER, Some(JELLYFIN_TOKEN));
+
+    for headers in [
+        vec![("x-mediabrowser-token", JELLYFIN_TOKEN)],
+        vec![("x-emby-token", JELLYFIN_TOKEN)],
+        vec![
+            ("authorization", named.as_str()),
+            ("x-mediabrowser-token", JELLYFIN_TOKEN),
+        ],
+    ] {
+        let answered = ask(
+            config.service(),
+            Method::GET,
+            "/jellyfin/Users",
+            &headers,
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(answered.status, StatusCode::OK, "{headers:?}");
+    }
+
+    let seen = fake.seen();
+    assert_eq!(seen.len(), 3);
+    assert!(seen
+        .iter()
+        .all(|one| one.header("x-mediabrowser-token").is_none()
+            && one.header("x-emby-token").is_none()
+            && one
+                .header("authorization")
+                .is_some_and(|sent| sent.ends_with(&format!("Token=\"{KEY}\"")))));
+}
+
+#[tokio::test]
+async fn a_library_read_presenting_two_tokens_that_differ_is_answered_401() {
+    let (config, fake) = gate("reads-two-tokens", Vec::new()).await;
+    let named = seerr(OWNER, Some(JELLYFIN_TOKEN));
+
+    for headers in [
+        vec![("x-mediabrowser-token", MOVIES_TOKEN)],
+        vec![
+            ("x-mediabrowser-token", JELLYFIN_TOKEN),
+            ("x-emby-token", MOVIES_TOKEN),
+        ],
+        vec![
+            ("authorization", named.as_str()),
+            ("x-emby-token", MOVIES_TOKEN),
+        ],
+        vec![
+            ("x-mediabrowser-token", JELLYFIN_TOKEN),
+            ("x-mediabrowser-token", JELLYFIN_TOKEN),
+        ],
+    ] {
+        let answered = ask(
+            config.service(),
+            Method::GET,
+            "/jellyfin/Users",
+            &headers,
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(answered.status, StatusCode::UNAUTHORIZED, "{headers:?}");
+    }
+    assert!(fake.seen().is_empty());
+    assert!(config.recorded().is_empty());
+}
+
+#[tokio::test]
 async fn only_a_session_on_a_device_the_request_service_assigns_is_ended() {
     let (config, fake) = gate(
         "end-session",

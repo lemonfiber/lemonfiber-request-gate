@@ -26,6 +26,11 @@ and the gate never holds a curator's own key. The gate:
 
 - answers a fixed list of calls, such as looking up a film, adding a series,
   removing one, or signing a household member in to Jellyfin or Emby;
+- takes the token in each form the upstream takes it: `?apikey=` or the
+  `X-Api-Key` header on `/tv` and `/movies`, and the `MediaBrowser`
+  authorisation or the `X-MediaBrowser-Token` and `X-Emby-Token` headers on the
+  media server's route, as Seerr and Ombi send it. A call carrying two tokens that
+  differ is answered `401`;
 - builds each request itself from the parts of the call it reads, rather than
   forwarding what Seerr sent, and answers the system status, the tags, the
   episode list and a refresh of download tracking itself;

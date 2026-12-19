@@ -129,9 +129,71 @@ async fn a_listed_call_without_the_routes_token_is_answered_401_and_sent_nowhere
         let answered = ask(config.service(), Method::GET, &uri, &[], Body::empty()).await;
         assert_eq!(answered.status, StatusCode::UNAUTHORIZED, "{uri}");
     }
+    for (uri, headers) in [
+        (
+            "/tv/api/v3/qualityprofile".to_owned(),
+            vec![("x-api-key", "wrong")],
+        ),
+        (
+            "/tv/api/v3/qualityprofile".to_owned(),
+            vec![("x-api-key", TV_TOKEN), ("x-api-key", TV_TOKEN)],
+        ),
+        (
+            "/tv/api/v3/qualityprofile?apikey=wrong".to_owned(),
+            vec![("x-api-key", TV_TOKEN)],
+        ),
+        (
+            format!("/tv/api/v3/qualityprofile?apikey={TV_TOKEN}"),
+            vec![("x-api-key", MOVIES_TOKEN)],
+        ),
+    ] {
+        let answered = ask(config.service(), Method::GET, &uri, &headers, Body::empty()).await;
+        assert_eq!(
+            answered.status,
+            StatusCode::UNAUTHORIZED,
+            "{uri} {headers:?}"
+        );
+    }
 
     assert!(fake.seen().is_empty());
     assert!(config.recorded().is_empty());
+}
+
+#[tokio::test]
+async fn a_curators_token_in_its_header_is_admitted_and_never_passed_on() {
+    let fake = upstream(vec![
+        curated("quality_profiles", &json!([])),
+        curated("quality_profiles", &json!([])),
+    ])
+    .await;
+    let config = Config::new("header-token").with_upstream(&fake);
+
+    for uri in [
+        "/tv/api/v3/qualityprofile".to_owned(),
+        format!("/tv/api/v3/qualityprofile?apikey={TV_TOKEN}"),
+    ] {
+        let answered = ask(
+            config.service(),
+            Method::GET,
+            &uri,
+            &[("x-api-key", TV_TOKEN)],
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(answered.status, StatusCode::OK, "{uri}");
+    }
+
+    let seen = fake.seen();
+    assert_eq!(seen.len(), 2);
+    assert!(seen.iter().all(|one| one.header("x-api-key").is_none()
+        && one
+            .query
+            .as_deref()
+            .is_none_or(|query| !query.contains(TV_TOKEN))
+        && one
+            .headers
+            .values()
+            .all(|value| value.as_bytes() != TV_TOKEN.as_bytes())));
 }
 
 #[tokio::test]

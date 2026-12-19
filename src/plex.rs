@@ -79,16 +79,10 @@ fn an_id(segment: &str) -> Option<String> {
 /// The token `asked` presents: in the header Plex reads it from, or in the query, and the
 /// same token where it is in both.
 pub(crate) fn token(asked: &Asked) -> Option<&str> {
-    let header = asked
-        .headers
-        .get(TOKEN)
-        .and_then(|value| value.to_str().ok());
-    let query = asked.query.one(TOKEN).ok()?;
-    match (header, query) {
-        (Some(header), Some(query)) if header != query => None,
-        (Some(token), _) | (None, Some(token)) => Some(token),
-        (None, None) => None,
-    }
+    asked.presented(
+        asked.query.one(TOKEN).ok()?,
+        &[HeaderName::from_static(TOKEN_HEADER)],
+    )
 }
 
 impl Call {
