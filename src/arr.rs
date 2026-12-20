@@ -162,7 +162,7 @@ impl Call {
         let query = &asked.query;
         let media = self.media;
         let answered = match self.made {
-            Made::Status => Json(shown::status(media)).into_response(),
+            Made::Status => Json(shown::status(media, &asked.route)).into_response(),
             Made::Tags => Json(json!([])).into_response(),
             Made::Episodes => {
                 parameters(query, &[("seriesId", Shape::Integer)])?;

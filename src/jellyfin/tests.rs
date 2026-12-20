@@ -12,6 +12,7 @@ use crate::fake::{
 const OWNER: &str = "BOT_seerr";
 
 mod emby;
+mod library;
 
 /// A gate whose Jellyfin route reaches an upstream answering `answers`.
 async fn gate(name: &str, answers: Vec<Answer>) -> (Config, Fake) {

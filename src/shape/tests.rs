@@ -16,6 +16,16 @@ fn each_shape_reads_only_its_own_kind_of_value() {
     assert_eq!(Shape::Integers.of(&json!([1, 2])), Some(json!([1, 2])));
     assert_eq!(Shape::Integers.of(&json!([1, "2"])), None);
     assert_eq!(Shape::Integers.of(&json!(1)), None);
+    assert_eq!(Shape::Identifier.of(&json!("a1-B2")), Some(json!("a1-B2")));
+    assert_eq!(Shape::Identifier.of(&json!("a/b")), None);
+    assert_eq!(Shape::Identifier.of(&json!("")), None);
+    assert_eq!(Shape::Identifier.of(&json!(1)), None);
+    assert_eq!(
+        Shape::OneOf(&["Movie", "Series"]).of(&json!("series")),
+        Some(json!("Series"))
+    );
+    assert_eq!(Shape::OneOf(&["Movie"]).of(&json!("Audio")), None);
+    assert_eq!(Shape::OneOf(&["Movie"]).of(&json!(1)), None);
 }
 
 #[test]
@@ -45,6 +55,12 @@ fn a_parameter_is_kept_in_its_shape_and_spelled_as_it_is_sent_upstream() {
         sent("a%20b", Shape::Text),
         Ok(vec![("p", "a b".to_owned())])
     );
+    assert_eq!(
+        sent("TRUE", Shape::OneOf(&["true"])),
+        Ok(vec![("p", "true".to_owned())])
+    );
+    assert_eq!(sent("yes", Shape::OneOf(&["true"])), Err(Stop::Refused));
+    assert_eq!(sent("a.b", Shape::Identifier), Err(Stop::Refused));
     assert_eq!(sent("1", Shape::Integers), Err(Stop::Refused));
     assert_eq!(sent("x", Shape::Integer), Err(Stop::Refused));
 }

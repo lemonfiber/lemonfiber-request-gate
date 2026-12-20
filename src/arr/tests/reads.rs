@@ -5,7 +5,7 @@ use super::{asked, call, gate, held_film, held_series};
 use crate::fake::{curated, KEY, MOVIES_ROUTE, TV_ROUTE};
 
 #[tokio::test]
-async fn the_status_names_the_api_each_route_presents_and_asks_nobody() {
+async fn the_status_names_the_api_and_the_path_of_each_route_and_asks_nobody() {
     let (config, fake) = gate("status", Vec::new()).await;
 
     let series = call(&config, Method::GET, TV_ROUTE, "/system/status", "", None).await;
@@ -20,8 +20,35 @@ async fn the_status_names_the_api_each_route_presents_and_asks_nobody() {
     .await;
 
     assert_eq!(series.status, StatusCode::OK);
-    assert_eq!(series.json(), json!({ "version": "4.0.0", "urlBase": "" }));
-    assert_eq!(films.json(), json!({ "version": "5.0.0", "urlBase": "" }));
+    assert_eq!(
+        series.json(),
+        json!({ "version": "4.0.0", "urlBase": "/tv" })
+    );
+    assert_eq!(
+        films.json(),
+        json!({ "version": "5.0.0", "urlBase": "/movies" })
+    );
+    assert!(fake.all().is_empty());
+}
+
+#[tokio::test]
+async fn the_status_names_the_path_as_the_route_was_called() {
+    let (config, fake) = gate("status-called", Vec::new()).await;
+
+    let answered = crate::fake::ask(
+        config.service(),
+        Method::GET,
+        "/Movies/api/v3/system/status",
+        &[("x-api-key", crate::fake::MOVIES_TOKEN)],
+        axum::body::Body::empty(),
+    )
+    .await;
+
+    assert_eq!(answered.status, StatusCode::OK);
+    assert_eq!(
+        answered.json(),
+        json!({ "version": "5.0.0", "urlBase": "/Movies" })
+    );
     assert!(fake.all().is_empty());
 }
 
