@@ -1,16 +1,33 @@
 //! A token as the files hold it, never the token itself.
 
 use std::fmt::Write as _;
+use std::hash::{Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
+use subtle::ConstantTimeEq as _;
 
 /// A token, as the files hold it: its SHA-256, in lowercase hexadecimal.
 ///
 /// The token itself goes to whoever presents it and nowhere else, so a copy of a file
 /// that holds its hash yields nothing that can be presented.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TokenHash(String);
+
+/// Compared without stopping where the two first differ, because one side is usually the
+/// hash of a token somebody presented.
+impl PartialEq for TokenHash {
+    fn eq(&self, other: &Self) -> bool {
+        bool::from(self.0.as_bytes().ct_eq(other.0.as_bytes()))
+    }
+}
+
+/// Hashed as the hash is written down, so two that are equal hash alike.
+impl Hash for TokenHash {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.0.hash(state);
+    }
+}
 
 impl TokenHash {
     /// The hash of `token`, as it is written down.
@@ -44,3 +61,6 @@ fn hex(bytes: &[u8]) -> String {
             out
         })
 }
+
+#[cfg(test)]
+mod tests;

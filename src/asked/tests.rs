@@ -67,3 +67,27 @@ fn the_media_browser_fields_are_read_from_its_header_and_no_other() {
         Fields::default()
     );
 }
+
+#[test]
+fn a_call_is_debugged_without_any_token_it_carries() {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "authorization",
+        HeaderValue::from_static("MediaBrowser Client=\"web\", Token=\"header-secret\""),
+    );
+    headers.insert("x-emby-token", HeaderValue::from_static("emby-secret"));
+    let asked = Asked::new(
+        Method::GET,
+        &Uri::from_static("/Tv/api/v3/series?apikey=query-secret"),
+        &headers,
+        None,
+    );
+
+    let said = format!("{asked:?}");
+
+    assert!(!said.contains("secret"), "{said}");
+    assert!(
+        said.contains("apikey") && said.contains("Token") && said.contains("/Tv/api/v3/series"),
+        "{said}"
+    );
+}

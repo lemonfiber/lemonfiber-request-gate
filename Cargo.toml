@@ -35,6 +35,9 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 rustls-pki-types = { version = "1", features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Comparing a presented token's hash with those held, in a time that does not depend on
+# where they differ. Already in the tree via rustls.
+subtle = { version = "2.6", default-features = false }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
 url = "2"

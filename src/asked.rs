@@ -8,7 +8,7 @@ use axum::body::Bytes;
 use axum::http::{header, HeaderMap, HeaderName, Method, Uri};
 
 /// One call, as the request service made it.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) struct Asked {
     /// Its method.
     pub(crate) method: Method,
@@ -27,6 +27,22 @@ pub(crate) struct Asked {
     pub(crate) headers: HeaderMap,
     /// Its body, where it was no larger than the gate reads.
     pub(crate) body: Option<Bytes>,
+}
+
+/// Debugged without its headers and its body, and with its query and authorisation by
+/// their names, since any of them can carry the token the call presents.
+impl std::fmt::Debug for Asked {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Asked")
+            .field("method", &self.method)
+            .field("path", &self.path)
+            .field("route", &self.route)
+            .field("segments", &self.segments)
+            .field("query", &self.query)
+            .field("authorisation", &self.authorisation)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Asked {
@@ -106,8 +122,18 @@ impl Asked {
 }
 
 /// A call's query parameters, in the order sent.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct Query(Vec<(String, String)>);
+
+/// Debugged by the parameters' names alone.
+impl std::fmt::Debug for Query {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_tuple("Query")
+            .field(&named(&self.0))
+            .finish()
+    }
+}
 
 /// A parameter was sent twice, so which one is meant cannot be told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,8 +166,23 @@ impl Query {
 }
 
 /// The `key="value"` fields of a `MediaBrowser` authorisation header.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct Fields(Vec<(String, String)>);
+
+/// Debugged by the fields' names alone.
+impl std::fmt::Debug for Fields {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_tuple("Fields")
+            .field(&named(&self.0))
+            .finish()
+    }
+}
+
+/// The names of `pairs`, without their values.
+fn named(pairs: &[(String, String)]) -> Vec<&str> {
+    pairs.iter().map(|(name, _)| name.as_str()).collect()
+}
 
 /// How the header's scheme is spelled.
 pub(crate) const SCHEME: &str = "MediaBrowser ";
