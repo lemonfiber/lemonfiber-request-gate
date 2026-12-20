@@ -438,3 +438,21 @@ async fn emby_ends_only_the_request_services_sessions_and_the_gate_answers_the_k
         Some(KEY)
     );
 }
+
+#[tokio::test]
+async fn an_accounts_library_listing_is_refused_on_the_emby_route_and_recorded() {
+    let (config, fake) = gate("emby-user-items", Vec::new()).await;
+
+    let answered = on_emby(
+        &config,
+        Method::GET,
+        "/Users/a1/Items?IncludeItemTypes=Movie",
+        &seerr(OWNER, Some(JELLYFIN_TOKEN)),
+        None,
+    )
+    .await;
+
+    assert_eq!(answered.status, StatusCode::FORBIDDEN);
+    assert!(fake.seen().is_empty());
+    assert_eq!(config.recorded(), ["GET /emby/Users/a1/Items"]);
+}

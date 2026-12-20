@@ -18,9 +18,9 @@ use axum::Json;
 use base64::Engine;
 use serde_json::{json, Value};
 
-use crate::asked::{Asked, SCHEME};
+use crate::asked::{Asked, Query, SCHEME};
 use crate::formats::gate::Kind;
-use crate::shape::{fields, object, parameters, Shape};
+use crate::shape::{fields, identifier, object, parameters, Shape};
 use crate::upstream::{kept, passed, Built, Plan, Reach, Stop};
 
 /// The name the request service gives itself to the media server: as the client its
@@ -100,6 +100,8 @@ pub(crate) enum Call {
     Items,
     /// `GET /Items/Latest`, on Jellyfin.
     Latest,
+    /// `GET /Users/{id}/Items`, on Jellyfin.
+    UserItems(String),
     /// `GET /Users/{id}/Items/Latest`, on Emby.
     UserLatest(String),
     /// `GET /Shows/{id}/Seasons`.
@@ -138,6 +140,7 @@ pub(crate) fn listed(kind: Kind, asked: &Asked) -> Option<Call> {
         (Method::GET, ["library", "mediafolders"]) => Call::MediaFolders,
         (Method::GET, ["items"]) => Call::Items,
         (Method::GET, ["items", "latest"]) if !emby => Call::Latest,
+        (Method::GET, ["users", id, "items"]) if !emby => Call::UserItems(identifier(id)?),
         (Method::GET, ["users", id, "items", "latest"]) if emby => {
             Call::UserLatest(identifier(id)?)
         }
@@ -149,16 +152,6 @@ pub(crate) fn listed(kind: Kind, asked: &Asked) -> Option<Call> {
         _ => return None,
     };
     Some(call)
-}
-
-/// `segment` as a media server identifier: letters, digits and hyphens only, so it can
-/// name nothing but one item.
-fn identifier(segment: &str) -> Option<String> {
-    (!segment.is_empty()
-        && segment
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
-    .then(|| segment.to_owned())
 }
 
 /// The parameters a library listing carries.
@@ -173,6 +166,34 @@ const ITEMS: &[(&str, Shape)] = &[
     ("ids", Shape::Text),
     ("fields", Shape::Text),
 ];
+
+/// The parameter naming the kinds of item a listing of an account's library holds.
+const ITEM_TYPES: &str = "IncludeItemTypes";
+
+/// The parameters a listing of an account's library carries, each only with the values
+/// Ombi's content sync sends: films, series or episodes, every one of them, in name
+/// order, a page at a time, each with its provider ids.
+const USER_ITEMS: &[(&str, Shape)] = &[
+    (ITEM_TYPES, Shape::OneOf(&["Movie", "Series", "Episode"])),
+    ("Recursive", Shape::OneOf(&["true"])),
+    ("isMissing", Shape::OneOf(&["false"])),
+    ("SortBy", Shape::OneOf(&["SortName"])),
+    ("SortOrder", Shape::OneOf(&["Ascending"])),
+    (
+        "Fields",
+        Shape::OneOf(&[
+            "ProviderIds,MediaStreams Overview,ParentId",
+            "ProviderIds,ParentId,MediaStreams",
+        ]),
+    ),
+    ("startIndex", Shape::Integer),
+    ("limit", Shape::Integer),
+    ("ParentId", Shape::Identifier),
+];
+
+/// What the gate adds to a listing of an account's library, so it answers no account's
+/// play state.
+const NO_USER_DATA: (&str, &str) = ("EnableUserData", "false");
 
 /// The parameters a listing of what was added lately carries.
 const LATEST: &[(&str, Shape)] = &[
@@ -262,6 +283,9 @@ impl Call {
             }
             Self::Latest => Plan::Forward(
                 keyed(reach, Method::GET, "/Items/Latest")?.query(parameters(query, LATEST)?),
+            ),
+            Self::UserItems(id) => Plan::Forward(
+                keyed(reach, Method::GET, &format!("/Users/{id}/Items"))?.query(user_items(query)?),
             ),
             Self::UserLatest(id) => Plan::Forward(
                 keyed(reach, Method::GET, &format!("/Users/{id}/Items/Latest"))?
@@ -380,6 +404,18 @@ fn seerrs(sent: Option<&str>) -> Result<String, Stop> {
     } else {
         Err(Stop::Refused)
     }
+}
+
+/// The parameters of a listing of an account's library in `query`, with the account's
+/// play state left out: refused where it names no kind of item.
+fn user_items(query: &Query) -> Result<Vec<(&'static str, String)>, Stop> {
+    let mut kept = parameters(query, USER_ITEMS)?;
+    if !kept.iter().any(|(name, _)| *name == ITEM_TYPES) {
+        return Err(Stop::Refused);
+    }
+    let (name, value) = NO_USER_DATA;
+    kept.push((name, value.to_owned()));
+    Ok(kept)
 }
 
 /// The one parameter an avatar carries: the account it belongs to.

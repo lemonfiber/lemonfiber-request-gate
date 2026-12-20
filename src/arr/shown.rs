@@ -25,14 +25,15 @@ const HOUR: i64 = 60 * MINUTE;
 /// Seconds in a day.
 const DAY: i64 = 24 * HOUR;
 
-/// The system status of the route for `media`: the version of the API it presents, and no
-/// path it answers under.
-pub(super) fn status(media: Kind) -> Value {
+/// The system status of the route for `media`, called as `route`: the version of the API
+/// it presents, and the path it answers under, which is the base the request service
+/// reaches it at.
+pub(super) fn status(media: Kind, route: &str) -> Value {
     let version = match media {
         Kind::Tv => SERIES_VERSION,
         Kind::Movies => FILM_VERSION,
     };
-    json!({ "version": version, "urlBase": "" })
+    json!({ "version": version, "urlBase": format!("/{route}") })
 }
 
 /// `title`, a series or a film as `media` says, as Sonarr or Radarr answers one: its slug

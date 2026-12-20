@@ -8,6 +8,9 @@ use serde_json::{Map, Value};
 use crate::asked::{Asked, Query};
 use crate::upstream::Stop;
 
+/// How a flag is spelled upstream.
+const FLAGS: [&str; 2] = ["true", "false"];
+
 /// The kind of value a parameter or a field holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Shape {
@@ -19,6 +22,10 @@ pub(crate) enum Shape {
     Flag,
     /// A list of whole numbers, never negative.
     Integers,
+    /// Letters, digits and hyphens only, so it can name nothing but one item.
+    Identifier,
+    /// One of these, matched without regard to case and spelled as written here.
+    OneOf(&'static [&'static str]),
 }
 
 impl Shape {
@@ -34,6 +41,10 @@ impl Shape {
                 .map(Value::as_u64)
                 .collect::<Option<Vec<_>>>()
                 .map(Value::from),
+            Self::Identifier | Self::OneOf(_) => value
+                .as_str()
+                .and_then(|text| self.sent(text))
+                .map(Value::from),
         }
     }
 
@@ -42,13 +53,25 @@ impl Shape {
         match self {
             Self::Integer => sent.parse::<u64>().ok().map(|number| number.to_string()),
             Self::Text => Some(sent.to_owned()),
-            Self::Flag => ["true", "false"]
-                .into_iter()
-                .find(|flag| flag.eq_ignore_ascii_case(sent))
-                .map(str::to_owned),
+            Self::Flag => Self::OneOf(&FLAGS).sent(sent),
             Self::Integers => None,
+            Self::Identifier => identifier(sent),
+            Self::OneOf(listed) => listed
+                .iter()
+                .find(|one| one.eq_ignore_ascii_case(sent))
+                .map(|one| (*one).to_owned()),
         }
     }
+}
+
+/// `text` as a media server identifier: letters, digits and hyphens only, so it can name
+/// nothing but one item.
+pub(crate) fn identifier(text: &str) -> Option<String> {
+    (!text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
+    .then(|| text.to_owned())
 }
 
 /// The parameters `named` in `query`, each in its shape.
