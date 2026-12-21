@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:bf0be51b81fabdec1b85f0e4ee34fb5de6ba5acb322ed1b8b7d44483af26b558",
+  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:f692fbfe7074c589b19332587389a57ac41d9fcd83e4250edf641a16b8f48d9d",
   "note": "The pinned program, run as the operator's user with no network, says it is the request gate and which version, and exits cleanly. The gate publishes no port and answers only the request service, so its own program is how it is proved live.",
   "run": {
     "args": ["version"]
