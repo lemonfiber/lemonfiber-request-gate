@@ -2,7 +2,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::{asked, call, gate, held_film, held_series};
-use crate::fake::{curated, KEY, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{KEY, MOVIES_ROUTE, TV_ROUTE, curated};
 
 #[tokio::test]
 async fn the_status_names_the_api_and_the_path_of_each_route_and_asks_nobody() {

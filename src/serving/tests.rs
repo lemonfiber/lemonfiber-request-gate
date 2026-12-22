@@ -8,8 +8,8 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use super::{answers, healthy, routes, serve, UP};
-use crate::fake::{ask, curate, curated, upstream, Config, MOVIES_TOKEN, TV_TOKEN};
+use super::{UP, answers, healthy, routes, serve};
+use crate::fake::{Config, MOVIES_TOKEN, TV_TOKEN, ask, curate, curated, upstream};
 
 #[tokio::test]
 async fn health_answers_ok_with_nothing_written() {
@@ -185,15 +185,17 @@ async fn a_curators_token_in_its_header_is_admitted_and_never_passed_on() {
 
     let seen = fake.seen();
     assert_eq!(seen.len(), 2);
-    assert!(seen.iter().all(|one| one.header("x-api-key").is_none()
-        && one
-            .query
-            .as_deref()
-            .is_none_or(|query| !query.contains(TV_TOKEN))
-        && one
-            .headers
-            .values()
-            .all(|value| value.as_bytes() != TV_TOKEN.as_bytes())));
+    assert!(seen.iter().all(|one| {
+        one.header("x-api-key").is_none()
+            && one
+                .query
+                .as_deref()
+                .is_none_or(|query| !query.contains(TV_TOKEN))
+            && one
+                .headers
+                .values()
+                .all(|value| value.as_bytes() != TV_TOKEN.as_bytes())
+    }));
 }
 
 #[tokio::test]

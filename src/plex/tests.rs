@@ -3,7 +3,7 @@ use axum::http::{Method, StatusCode};
 use lemonfiber_ports::service::{OutsideAccount, OutsideServer, PlexLink};
 use serde_json::json;
 
-use crate::fake::{ask_on, json, status, upstream, Config, Fake, KEY, PLEX_TOKEN};
+use crate::fake::{Config, Fake, KEY, PLEX_TOKEN, ask_on, json, status, upstream};
 use crate::serving::plex_routes;
 
 const STATUS: &str = "/";
@@ -77,12 +77,14 @@ async fn each_read_on_the_list_goes_to_plex_as_the_request_services_own_account(
         );
     }
     let seen = fake.all();
-    assert!(seen
-        .iter()
-        .all(|one| one.header("x-plex-token") == Some(KEY)));
-    assert!(seen
-        .iter()
-        .all(|one| one.header("accept") == Some("application/json")));
+    assert!(
+        seen.iter()
+            .all(|one| one.header("x-plex-token") == Some(KEY))
+    );
+    assert!(
+        seen.iter()
+            .all(|one| one.header("accept") == Some("application/json"))
+    );
     assert!(config.recorded().is_empty());
 }
 
@@ -393,10 +395,11 @@ async fn in_owner_mode_a_token_plex_tv_answers_as_the_claiming_account_is_admitt
         checked.first().and_then(|one| one.header("x-plex-token")),
         Some("the-owners-token")
     );
-    assert!(fake
-        .all()
-        .iter()
-        .all(|one| one.header("x-plex-token") == Some(KEY)));
+    assert!(
+        fake.all()
+            .iter()
+            .all(|one| one.header("x-plex-token") == Some(KEY))
+    );
 }
 
 #[tokio::test]

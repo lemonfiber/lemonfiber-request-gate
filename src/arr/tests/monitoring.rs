@@ -1,8 +1,8 @@
 use axum::http::{Method, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::{asked, call, gate, held_film, held_series};
-use crate::fake::{curated, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{MOVIES_ROUTE, TV_ROUTE, curated};
 
 /// What the request service sends for more seasons of the series held as 12: the series as
 /// the gate answered it, the seasons asked for monitored.

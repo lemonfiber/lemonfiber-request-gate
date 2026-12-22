@@ -3,7 +3,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::gate;
-use crate::fake::{ask, json, Answered, Config, JELLYFIN_TOKEN, KEY, MOVIES_TOKEN};
+use crate::fake::{Answered, Config, JELLYFIN_TOKEN, KEY, MOVIES_TOKEN, ask, json};
 
 /// The account whose library Ombi lists: its administrator.
 const ACCOUNT: &str = "/jellyfin/Users/4F2A-9b/Items";

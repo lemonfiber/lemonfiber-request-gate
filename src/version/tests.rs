@@ -7,7 +7,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 use tokio::net::TcpListener;
 
-use crate::fake::{ask, curated, json, upstream, Answered, Config, JELLYFIN_TOKEN, TV_TOKEN};
+use crate::fake::{Answered, Config, JELLYFIN_TOKEN, TV_TOKEN, ask, curated, json, upstream};
 use crate::serving::Service;
 
 /// Ask `service` for the quality profiles on the series route.

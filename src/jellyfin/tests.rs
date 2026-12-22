@@ -1,11 +1,11 @@
 use axum::body::Body;
 use axum::http::{Method, StatusCode};
 use base64::Engine;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::fake::{
-    ask, body, json, raw, status, upstream, Answer, Answered, Config, Fake, JELLYFIN_TOKEN, KEY,
-    MOVIES_TOKEN, VERSION,
+    Answer, Answered, Config, Fake, JELLYFIN_TOKEN, KEY, MOVIES_TOKEN, VERSION, ask, body, json,
+    raw, status, upstream,
 };
 
 /// The device the request service signs its owner in on, as it sends it.
@@ -32,7 +32,9 @@ fn seerr(device: &str, token: Option<&str>) -> String {
     let token = token
         .map(|token| format!(", Token=\"{token}\""))
         .unwrap_or_default();
-    format!("MediaBrowser Client=\"Seerr\", Device=\"Seerr\", DeviceId=\"{device}\", Version=\"3.5.0\"{token}")
+    format!(
+        "MediaBrowser Client=\"Seerr\", Device=\"Seerr\", DeviceId=\"{device}\", Version=\"3.5.0\"{token}"
+    )
 }
 
 /// Ask `config`'s gate `method` on `path` of the Jellyfin route, with `authorisation`
@@ -134,10 +136,11 @@ async fn the_servers_name_and_an_avatar_go_upstream_with_no_credential() {
             .collect::<Vec<_>>(),
         [Some("UserId=4f2a-9C"), Some("UserId=4f2a"), None]
     );
-    assert!(fake
-        .all()
-        .iter()
-        .all(|one| one.header("authorization").is_none()));
+    assert!(
+        fake.all()
+            .iter()
+            .all(|one| one.header("authorization").is_none())
+    );
 }
 
 #[tokio::test]
@@ -208,9 +211,10 @@ async fn quick_connect_goes_upstream_on_the_request_services_device_and_nothing_
         "MediaBrowser Client=\"Seerr\", Device=\"Seerr\", DeviceId=\"{device}\", Version=\"{}\"",
         env!("CARGO_PKG_VERSION")
     );
-    assert!(seen
-        .iter()
-        .all(|one| one.header("authorization") == Some(sent.as_str())));
+    assert!(
+        seen.iter()
+            .all(|one| one.header("authorization") == Some(sent.as_str()))
+    );
 }
 
 #[tokio::test]
@@ -358,9 +362,10 @@ async fn an_administrators_session_is_ended_and_its_token_replaced() {
     );
     let logouts = fake.sent("POST", "/Sessions/Logout");
     assert_eq!(logouts.len(), 2);
-    assert!(logouts.iter().all(|one| one
-        .header("authorization")
-        .is_some_and(|value| value.contains("Token=\"the-session-token\""))));
+    assert!(logouts.iter().all(|one| {
+        one.header("authorization")
+            .is_some_and(|value| value.contains("Token=\"the-session-token\""))
+    }));
 }
 
 #[tokio::test]
@@ -502,12 +507,26 @@ async fn every_library_read_goes_upstream_under_the_gates_own_key() {
         (
             "/Items?SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series,Movie,Others&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false&userId=other",
             "/Items",
-            Some("SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series%2CMovie%2COthers&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false"),
+            Some(
+                "SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series%2CMovie%2COthers&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false",
+            ),
         ),
-        ("/Items?ids=i1&fields=ProviderIds", "/Items", Some("ids=i1&fields=ProviderIds")),
-        ("/Items/Latest?Limit=12&ParentId=p&userId=me&api_key=x", "/Items/Latest", Some("Limit=12&ParentId=p&userId=me")),
+        (
+            "/Items?ids=i1&fields=ProviderIds",
+            "/Items",
+            Some("ids=i1&fields=ProviderIds"),
+        ),
+        (
+            "/Items/Latest?Limit=12&ParentId=p&userId=me&api_key=x",
+            "/Items/Latest",
+            Some("Limit=12&ParentId=p&userId=me"),
+        ),
         ("/Shows/s1/Seasons?userId=x", "/Shows/s1/Seasons", None),
-        ("/Shows/s1/Episodes?seasonId=n&fields=MediaSources&x=1", "/Shows/s1/Episodes", Some("seasonId=n&fields=MediaSources")),
+        (
+            "/Shows/s1/Episodes?seasonId=n&fields=MediaSources&x=1",
+            "/Shows/s1/Episodes",
+            Some("seasonId=n&fields=MediaSources"),
+        ),
     ];
     let answers = reads
         .iter()
@@ -602,13 +621,13 @@ async fn a_library_read_presenting_the_jellyfin_token_in_a_token_header_is_admit
 
     let seen = fake.seen();
     assert_eq!(seen.len(), 3);
-    assert!(seen
-        .iter()
-        .all(|one| one.header("x-mediabrowser-token").is_none()
+    assert!(seen.iter().all(|one| {
+        one.header("x-mediabrowser-token").is_none()
             && one.header("x-emby-token").is_none()
             && one
                 .header("authorization")
-                .is_some_and(|sent| sent.ends_with(&format!("Token=\"{KEY}\"")))));
+                .is_some_and(|sent| sent.ends_with(&format!("Token=\"{KEY}\"")))
+    }));
 }
 
 #[tokio::test]

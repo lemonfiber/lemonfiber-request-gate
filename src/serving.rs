@@ -4,13 +4,13 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use crate::formats::gate::{Kind, Outcome, Upstream};
 use crate::formats::Pins;
+use crate::formats::gate::{Kind, Outcome, Upstream};
+use axum::Router;
 use axum::body::to_bytes;
 use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::Router;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
@@ -20,7 +20,7 @@ use crate::curator::Curator;
 use crate::files::{Files, Routes};
 use crate::plextv::PlexTv;
 use crate::settings::Settings;
-use crate::upstream::{passed, Plan, Reach, Stop};
+use crate::upstream::{Plan, Reach, Stop, passed};
 use crate::version::Versions;
 use crate::{arr, jellyfin, plex, plextv};
 use lemonfiber_ports::service::PlexLink;

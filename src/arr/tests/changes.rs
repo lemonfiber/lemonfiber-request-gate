@@ -2,7 +2,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::{asked, call, gate};
-use crate::fake::{curated, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{MOVIES_ROUTE, TV_ROUTE, curated};
 
 /// A removal's parameters as the request service sends them.
 const REMOVED: &str = "deleteFiles=true&addImportExclusion=false";
@@ -54,10 +54,12 @@ async fn a_removal_keeping_files_excluding_imports_or_naming_neither_is_refused(
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{query}");
     }
     assert!(asked(&fake, "remove").is_empty());
-    assert!(config
-        .recorded()
-        .iter()
-        .all(|entry| entry == "DELETE /movies/api/v3/movie/7"));
+    assert!(
+        config
+            .recorded()
+            .iter()
+            .all(|entry| entry == "DELETE /movies/api/v3/movie/7")
+    );
 }
 
 #[tokio::test]

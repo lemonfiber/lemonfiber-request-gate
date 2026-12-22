@@ -1,8 +1,8 @@
 use axum::http::{Method, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::{asked, call, gate, held_film, held_series, holdings};
-use crate::fake::{curated, Answer, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{Answer, MOVIES_ROUTE, TV_ROUTE, curated};
 
 /// What the request service sends to add a series it does not hold.
 fn series_added() -> Value {

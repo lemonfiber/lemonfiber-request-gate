@@ -98,3 +98,5 @@ unknown-registry = "deny"
 unknown-git = "deny"
 # The core, for the formats it shares with this service at a pinned commit.
 allow-git = ["https://github.com/lemonfiber/lemonfiber"]
+# A git dependency is taken at a commit, never at a branch or a tag, which move (ARCH-R964).
+required-git-spec = "rev"

@@ -10,8 +10,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use super::{
-    asked, declined, reached, serve, serve_at, Accepting, Asked, Carrying, Connecting, Direct,
-    OPENED,
+    Accepting, Asked, Carrying, Connecting, Direct, OPENED, asked, declined, reached, serve,
+    serve_at,
 };
 
 #[test]
@@ -174,8 +174,8 @@ async fn plex_tv_standing_for_an_address_inside_the_machine_or_its_network_is_re
 }
 
 #[tokio::test]
-async fn plex_tv_standing_for_an_address_inside_beside_one_outside_is_refused_whichever_comes_first(
-) {
+async fn plex_tv_standing_for_an_address_inside_beside_one_outside_is_refused_whichever_comes_first()
+ {
     let inside = IpAddr::from([10, 0, 0, 1]);
     for answer in [["1.1.1.1", "10.0.0.1"], ["10.0.0.1", "1.1.1.1"]] {
         let resolver = Answering::standing_for(&answer);
@@ -263,8 +263,8 @@ async fn answer_to(at: SocketAddr, asked: &[u8]) -> Vec<u8> {
 }
 
 #[tokio::test]
-async fn a_tunnel_to_plex_tv_standing_for_an_address_inside_is_refused_saying_why_and_carried_nowhere(
-) {
+async fn a_tunnel_to_plex_tv_standing_for_an_address_inside_is_refused_saying_why_and_carried_nowhere()
+ {
     for answer in [
         &["10.0.0.1"][..],
         &["1.1.1.1", "10.0.0.1"],
@@ -526,13 +526,15 @@ async fn told_to_stop_it_stops_with_nothing_wrong() {
         return;
     };
 
-    assert!(serve(
-        &listener,
-        carrying_outside(),
-        Box::pin(std::future::ready(()))
-    )
-    .await
-    .is_none());
+    assert!(
+        serve(
+            &listener,
+            carrying_outside(),
+            Box::pin(std::future::ready(()))
+        )
+        .await
+        .is_none()
+    );
 }
 
 #[tokio::test]
@@ -549,13 +551,15 @@ async fn an_address_already_taken_is_named_as_why_it_cannot_serve() {
             .await
             .is_some()
     );
-    assert!(serve_at(
-        "127.0.0.1:0".parse().unwrap_or(at),
-        carrying_outside(),
-        Box::pin(std::future::ready(()))
-    )
-    .await
-    .is_none());
+    assert!(
+        serve_at(
+            "127.0.0.1:0".parse().unwrap_or(at),
+            carrying_outside(),
+            Box::pin(std::future::ready(()))
+        )
+        .await
+        .is_none()
+    );
 }
 
 fn carrying_outside() -> Carrying {

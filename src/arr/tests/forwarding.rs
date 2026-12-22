@@ -3,7 +3,7 @@ use lemonfiber_contract::wire::Kind;
 use serde_json::json;
 
 use super::{asked, call, gate};
-use crate::fake::{curate_refused, curated, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{MOVIES_ROUTE, TV_ROUTE, curate_refused, curated};
 
 #[tokio::test]
 async fn a_call_off_the_list_or_on_the_other_routes_list_is_refused_and_recorded() {

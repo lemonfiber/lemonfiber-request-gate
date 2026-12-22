@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::formats::gate::{Kind, Upstream};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
 use tokio::sync::Mutex;

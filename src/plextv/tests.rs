@@ -4,7 +4,7 @@ use lemonfiber_ports::service::{OutsideAccount, OutsideServer, PlexLink, PlexMem
 use serde_json::json;
 
 use super::{addressed, escaped, id, users};
-use crate::fake::{ask_on, json, status, upstream, Answered, Config, Fake};
+use crate::fake::{Answered, Config, Fake, ask_on, json, status, upstream};
 use crate::serving::front_routes;
 
 const GATE_TOKEN: &str = "the-gate-token";
@@ -89,8 +89,8 @@ fn linked(fake: &Fake, link: PlexLink, name: &str) -> Config {
 }
 
 #[tokio::test]
-async fn the_request_services_own_account_is_answered_with_the_token_it_signed_in_with_and_no_household_address(
-) {
+async fn the_request_services_own_account_is_answered_with_the_token_it_signed_in_with_and_no_household_address()
+ {
     let fake = plex().await;
     let accounts = plex_tv().await;
     let config = linked(&fake, fronted(), "front-account");
