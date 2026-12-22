@@ -158,11 +158,11 @@ async fn with_its_key_written_it_answers_the_core_on_the_contract_port() {
     let core = asked(at, &plugin_key());
     let mut admitted = None;
     for _ in 0..250 {
-        if let Some(core) = &core {
-            if let Ok(answer) = core.admitted().await {
-                admitted = Some(answer);
-                break;
-            }
+        if let Some(core) = &core
+            && let Ok(answer) = core.admitted().await
+        {
+            admitted = Some(answer);
+            break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }

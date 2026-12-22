@@ -72,7 +72,10 @@ fn lunarlight_is_taken_at_one_full_commit_and_by_nothing_else() {
         at(&COMMIT.to_uppercase(), COMMIT),
         at(COMMIT, OTHER_COMMIT),
     ] {
-        assert!(pinned(&locked(&[refused.clone()])).is_err_and(|said| said.contains(&refused)));
+        assert!(
+            pinned(&locked(std::slice::from_ref(&refused)))
+                .is_err_and(|said| said.contains(&refused))
+        );
     }
     let two = pinned(&locked(&[one, at(OTHER_COMMIT, OTHER_COMMIT)]));
     assert!(two.is_err_and(|said| said.contains(COMMIT) && said.contains(OTHER_COMMIT)));

@@ -75,10 +75,10 @@ impl Service {
     /// nothing where it pins none.
     async fn client_for(&self, upstream: &Upstream) -> Option<reqwest::Client> {
         let mut pinned = self.pinned.lock().await;
-        if let Some((pins, client)) = pinned.as_ref() {
-            if *pins == upstream.pins {
-                return Some(client.clone());
-            }
+        if let Some((pins, client)) = pinned.as_ref()
+            && *pins == upstream.pins
+        {
+            return Some(client.clone());
         }
         let client = lemonfiber_pinned::client(upstream.pins.listed(), None)?;
         *pinned = Some((upstream.pins.clone(), client.clone()));
@@ -201,10 +201,10 @@ async fn answer(State(service): State<Arc<Service>>, request: Request) -> Respon
         }
         _ => Some(arr::token(&asked)),
     };
-    if let Some(token) = token {
-        if !service.files.accepts(&upstream.route, token).await {
-            return StatusCode::UNAUTHORIZED.into_response();
-        }
+    if let Some(token) = token
+        && !service.files.accepts(&upstream.route, token).await
+    {
+        return StatusCode::UNAUTHORIZED.into_response();
     }
     match listed {
         Listed::Arr(call) => curated(&service, upstream, &asked, call).await,
