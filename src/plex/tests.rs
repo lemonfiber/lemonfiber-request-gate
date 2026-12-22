@@ -85,7 +85,7 @@ async fn each_read_on_the_list_goes_to_plex_as_the_request_services_own_account(
         seen.iter()
             .all(|one| one.header("accept") == Some("application/json"))
     );
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -198,7 +198,7 @@ async fn a_call_off_the_list_is_refused_recorded_and_sent_nowhere() {
             "{method} {path}"
         );
     }
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded().len(), 6);
 }
 
@@ -224,7 +224,10 @@ async fn a_parameter_or_page_in_another_shape_is_refused_and_sent_nowhere() {
             "{uri} {page:?}"
         );
     }
-    assert!(fake.sent("GET", "/library/sections/1/all").is_empty());
+    assert_eq!(
+        fake.sent("GET", "/library/sections/1/all"),
+        [] as [crate::fake::Seen; 0]
+    );
 }
 
 #[tokio::test]
@@ -303,7 +306,7 @@ async fn nothing_is_answered_before_the_core_writes_a_plex_route() {
         asked(&unwritten, Method::GET, "/health", &[]).await,
         StatusCode::OK
     );
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -456,7 +459,10 @@ async fn in_owner_mode_another_account_a_refused_token_or_plex_tv_failing_is_una
         .status,
         StatusCode::UNAUTHORIZED
     );
-    assert!(fake.sent("GET", "/library/sections").is_empty());
+    assert_eq!(
+        fake.sent("GET", "/library/sections"),
+        [] as [crate::fake::Seen; 0]
+    );
 }
 
 #[tokio::test]
@@ -479,7 +485,10 @@ async fn a_plex_on_a_major_the_route_does_not_name_is_answered_unavailable_namin
         answered.body,
         "Plex 2.0.1 is not a version this gate supports"
     );
-    assert!(fake.sent("GET", "/library/sections").is_empty());
+    assert_eq!(
+        fake.sent("GET", "/library/sections"),
+        [] as [crate::fake::Seen; 0]
+    );
 
     let supported = plex().await;
     let config = Config::new("plex-major-supported").with_plex(

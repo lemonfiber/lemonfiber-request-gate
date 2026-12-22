@@ -40,7 +40,7 @@ async fn a_call_off_the_list_or_on_the_other_routes_list_is_refused_and_recorded
 
     assert_eq!(unversioned.status, StatusCode::FORBIDDEN);
     assert_eq!(config.recorded().len(), 12);
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -88,7 +88,7 @@ async fn a_curator_that_does_not_take_requests_is_answered_503_naming_what_it_fi
         "The curator filing movies does not take requests"
     );
     assert_eq!(asked(&fake, "titles").len(), 1);
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]

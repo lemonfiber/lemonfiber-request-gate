@@ -155,7 +155,7 @@ async fn an_avatar_for_anything_but_one_account_is_refused() {
         let answered = call(&config, Method::GET, path, None, None).await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{path}");
     }
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -254,7 +254,7 @@ async fn a_sign_in_on_a_device_the_request_service_does_not_assign_is_refused() 
         (quick.status, checked.status),
         (StatusCode::FORBIDDEN, StatusCode::FORBIDDEN)
     );
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 /// A sign-in's answer for an account that `administers` the server.
@@ -306,7 +306,10 @@ async fn a_members_sign_in_goes_back_as_it_came() {
             .and_then(|seen| seen.body),
         Some(json!({ "Username": "ana", "Pw": "secret" }))
     );
-    assert!(fake.sent("POST", "/Sessions/Logout").is_empty());
+    assert_eq!(
+        fake.sent("POST", "/Sessions/Logout"),
+        [] as [crate::fake::Seen; 0]
+    );
 }
 
 #[tokio::test]
@@ -437,8 +440,11 @@ async fn a_sign_in_answer_the_gate_cannot_read_goes_back_to_nobody() {
         .await;
 
         assert_eq!(answered.status, StatusCode::BAD_GATEWAY);
-        assert!(answered.body.is_empty());
-        assert!(fake.sent("POST", "/Sessions/Logout").is_empty());
+        assert_eq!(answered.body, "");
+        assert_eq!(
+            fake.sent("POST", "/Sessions/Logout"),
+            [] as [crate::fake::Seen; 0]
+        );
     }
 }
 
@@ -583,8 +589,8 @@ async fn a_library_read_without_the_jellyfin_token_is_answered_401() {
             "{authorisation:?}"
         );
     }
-    assert!(fake.seen().is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -660,8 +666,8 @@ async fn a_library_read_presenting_two_tokens_that_differ_is_answered_401() {
         .await;
         assert_eq!(answered.status, StatusCode::UNAUTHORIZED, "{headers:?}");
     }
-    assert!(fake.seen().is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -747,7 +753,7 @@ async fn the_key_mint_is_answered_by_the_gate_and_mints_nothing() {
         (other.status, bare.status),
         (StatusCode::FORBIDDEN, StatusCode::FORBIDDEN)
     );
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -773,7 +779,7 @@ async fn administration_is_refused_and_recorded() {
         let answered = call(&config, method.clone(), path, Some(&authorisation), None).await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{method} {path}");
     }
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded().len(), refused.len());
 }
 
@@ -785,7 +791,7 @@ async fn a_server_presenting_a_certificate_the_route_does_not_pin_is_sent_nothin
     let answered = call(&config, Method::GET, "/System/Info/Public", None, None).await;
 
     assert_eq!(answered.status, StatusCode::BAD_GATEWAY);
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 /// Rewrite `config`'s routes so its Jellyfin route pins `pins`.
@@ -809,7 +815,7 @@ async fn a_route_pinning_no_certificate_reaches_nothing() {
     let answered = call(&config, Method::GET, "/System/Info/Public", None, None).await;
 
     assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]

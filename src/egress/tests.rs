@@ -306,7 +306,7 @@ async fn a_tunnel_to_plex_tv_that_cannot_be_resolved_is_answered_bad_gateway_say
     assert!(
         String::from_utf8_lossy(&answered).ends_with("plex.tv could not be resolved: no such host")
     );
-    assert!(standing.handed().is_empty());
+    assert_eq!(standing.handed(), [] as [Vec<std::net::SocketAddr>; 0]);
 }
 
 #[tokio::test]
@@ -446,7 +446,7 @@ async fn a_tunnel_anywhere_else_or_any_other_request_is_refused_and_carried_nowh
     let accepted =
         tokio::time::timeout(std::time::Duration::from_millis(200), upstream.accept()).await;
     assert!(accepted.is_err());
-    assert!(standing.handed().is_empty());
+    assert_eq!(standing.handed(), [] as [Vec<std::net::SocketAddr>; 0]);
 }
 
 #[tokio::test]

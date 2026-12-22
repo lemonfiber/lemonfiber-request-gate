@@ -28,7 +28,7 @@ async fn the_status_names_the_api_and_the_path_of_each_route_and_asks_nobody() {
         films.json(),
         json!({ "version": "5.0.0", "urlBase": "/movies" })
     );
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -49,7 +49,7 @@ async fn the_status_names_the_path_as_the_route_was_called() {
         answered.json(),
         json!({ "version": "5.0.0", "urlBase": "/Movies" })
     );
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -82,7 +82,7 @@ async fn the_tags_and_the_episodes_are_empty_and_ask_nobody() {
         (StatusCode::OK, json!([]))
     );
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -333,7 +333,7 @@ async fn a_film_lookup_by_name_or_a_reference_not_in_digits_is_refused() {
         let answered = call(&config, Method::GET, route, path, query, None).await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{route} {query}");
     }
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]

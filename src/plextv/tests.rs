@@ -114,8 +114,8 @@ async fn the_request_services_own_account_is_answered_with_the_token_it_signed_i
         user.pointer("/user/title"),
         Some(&json!("lemonfiber-request-gate"))
     );
-    assert!(accounts.all().is_empty());
-    assert!(fake.all().is_empty());
+    assert_eq!(accounts.all(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -195,7 +195,7 @@ async fn ping_users_and_resources_are_answered_from_what_the_core_applied() {
             .and_then(|value| value.to_str().ok()),
         Some("application/xml; charset=utf-8")
     );
-    assert!(accounts.all().is_empty());
+    assert_eq!(accounts.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -290,8 +290,8 @@ async fn every_other_call_is_refused_recorded_and_sent_nowhere() {
     .await;
     assert_eq!(hostless.status, StatusCode::FORBIDDEN);
     assert_eq!(config.recorded().len(), 6);
-    assert!(accounts.all().is_empty());
-    assert!(fake.all().is_empty());
+    assert_eq!(accounts.all(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -358,7 +358,7 @@ async fn outside_fronted_mode_or_before_a_plex_route_the_front_answers_nothing()
         .status,
         StatusCode::FORBIDDEN
     );
-    assert!(accounts.all().is_empty());
+    assert_eq!(accounts.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]

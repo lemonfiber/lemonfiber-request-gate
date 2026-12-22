@@ -172,7 +172,7 @@ async fn each_media_server_is_answered_only_in_its_own_api() {
     .await;
 
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -194,7 +194,7 @@ async fn quick_connect_which_emby_has_not_is_refused_on_its_route_and_recorded()
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{method} {path}");
     }
 
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(
         config.recorded(),
         [
@@ -293,8 +293,8 @@ async fn a_read_without_the_emby_routes_token_is_answered_401() {
             "{authorisation:?}"
         );
     }
-    assert!(fake.seen().is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -396,7 +396,10 @@ async fn a_members_emby_sign_in_goes_back_as_it_came_and_another_device_is_refus
     );
     assert_eq!(elsewhere.status, StatusCode::FORBIDDEN);
     assert_eq!(fake.seen().len(), 1);
-    assert!(fake.sent("POST", "/Sessions/Logout").is_empty());
+    assert_eq!(
+        fake.sent("POST", "/Sessions/Logout"),
+        [] as [crate::fake::Seen; 0]
+    );
 }
 
 #[tokio::test]
@@ -474,6 +477,6 @@ async fn an_accounts_library_listing_is_refused_on_the_emby_route_and_recorded()
     .await;
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded(), ["GET /emby/Users/a1/Items"]);
 }

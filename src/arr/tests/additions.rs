@@ -266,5 +266,5 @@ async fn an_addition_of_a_title_the_curator_holds_or_a_body_that_is_no_object_is
 
     assert_eq!(held.status, StatusCode::FORBIDDEN);
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
-    assert!(asked(&fake, "request").is_empty());
+    assert_eq!(asked(&fake, "request"), [] as [serde_json::Value; 0]);
 }

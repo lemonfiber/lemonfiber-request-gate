@@ -172,7 +172,7 @@ async fn a_title_the_curator_does_not_hold_is_not_found_and_requested_nowhere() 
     .await;
 
     assert_eq!(answered.status, StatusCode::NOT_FOUND);
-    assert!(asked(&fake, "request").is_empty());
+    assert_eq!(asked(&fake, "request"), [] as [serde_json::Value; 0]);
 }
 
 #[tokio::test]
@@ -195,5 +195,5 @@ async fn a_change_naming_no_title_is_refused_and_asks_nobody() {
         .await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{sent}");
     }
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }

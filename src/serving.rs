@@ -359,7 +359,7 @@ async fn carried(service: &Service, upstream: &Upstream, asked: &Asked, call: Se
         upstream,
     };
     if let Err(answer) = service.versions.supported(&reach).await {
-        return answer;
+        return *answer;
     }
     let plan = match call {
         Served::Jellyfin(call) => call.plan(&reach, asked).await,

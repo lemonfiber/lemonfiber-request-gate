@@ -53,7 +53,7 @@ async fn a_removal_keeping_files_excluding_imports_or_naming_neither_is_refused(
         .await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{query}");
     }
-    assert!(asked(&fake, "remove").is_empty());
+    assert_eq!(asked(&fake, "remove"), [] as [serde_json::Value; 0]);
     assert!(
         config
             .recorded()
@@ -81,7 +81,7 @@ async fn a_refresh_of_download_tracking_is_accepted_and_asks_nobody() {
         answered.json(),
         json!({ "name": "RefreshMonitoredDownloads" })
     );
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -148,5 +148,5 @@ async fn any_other_command_or_one_on_the_other_route_is_refused() {
         let answered = call(&config, Method::POST, route, "/command", "", Some(&sent)).await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{route} {sent}");
     }
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
 }

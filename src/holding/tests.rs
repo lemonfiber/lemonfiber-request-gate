@@ -474,7 +474,7 @@ async fn a_plex_route_reached_without_tls_is_refused_and_nothing_is_written() {
         config.holding().admit(&[plain]).await,
         Err(Failure::Refused { detail, .. }) if detail.contains("TLS")
     ));
-    assert!(config.read(File::Upstreams).is_empty());
+    assert_eq!(config.read(File::Upstreams), "");
 }
 
 #[tokio::test]

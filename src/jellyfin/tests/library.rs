@@ -74,7 +74,7 @@ async fn an_accounts_library_goes_upstream_with_ombis_parameters_alone_and_no_pl
             None
         );
     }
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -117,6 +117,6 @@ async fn an_accounts_library_asked_any_other_way_is_refused_and_recorded() {
     let unauthorised = listed(&config, FILMS, MOVIES_TOKEN).await;
 
     assert_eq!(unauthorised.status, StatusCode::UNAUTHORIZED);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded().len(), refused.len() + 2);
 }
