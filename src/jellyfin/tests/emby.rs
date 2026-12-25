@@ -1,11 +1,11 @@
 use axum::body::Body;
 use axum::http::{Method, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use super::{at, encoded, opens_nothing, seerr, signed_in, OWNER};
+use super::{OWNER, at, encoded, opens_nothing, seerr, signed_in};
 use crate::fake::{
-    ask, body, json, raw, status, upstream, Answer, Answered, Config, Fake, EMBY_ROUTE,
-    JELLYFIN_TOKEN, KEY, MOVIES_TOKEN,
+    Answer, Answered, Config, EMBY_ROUTE, Fake, JELLYFIN_TOKEN, KEY, MOVIES_TOKEN, ask, body, json,
+    raw, status, upstream,
 };
 
 /// A gate whose media server's route is an Emby route reaching an upstream answering
@@ -117,14 +117,17 @@ async fn emby_is_answered_on_the_jellyfin_list_in_its_own_api() {
         sent_avatar.first().and_then(|one| one.query.clone()),
         Some("quality=90".to_owned())
     );
-    assert!(fake
-        .all()
-        .iter()
-        .all(|one| one.header("authorization").is_none()));
-    assert!(sent_avatar
-        .iter()
-        .all(|one| one.header("x-emby-token").is_none()
-            && one.header("x-emby-authorization").is_none()));
+    assert!(
+        fake.all()
+            .iter()
+            .all(|one| one.header("authorization").is_none())
+    );
+    assert!(
+        sent_avatar
+            .iter()
+            .all(|one| one.header("x-emby-token").is_none()
+                && one.header("x-emby-authorization").is_none())
+    );
 }
 
 #[tokio::test]
@@ -169,7 +172,7 @@ async fn each_media_server_is_answered_only_in_its_own_api() {
     .await;
 
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -191,7 +194,7 @@ async fn quick_connect_which_emby_has_not_is_refused_on_its_route_and_recorded()
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{method} {path}");
     }
 
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(
         config.recorded(),
         [
@@ -213,12 +216,26 @@ async fn every_library_read_goes_to_emby_under_the_gates_own_key_in_embys_header
         (
             "/Items?SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series,Movie,Others&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false&api_key=x",
             "/Items",
-            Some("SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series%2CMovie%2COthers&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false"),
+            Some(
+                "SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Series%2CMovie%2COthers&Recursive=true&StartIndex=0&ParentId=p&collapseBoxSetItems=false",
+            ),
         ),
-        ("/Items?ids=i1&fields=ProviderIds", "/Items", Some("ids=i1&fields=ProviderIds")),
-        ("/Users/a1/Items/Latest?Limit=12&ParentId=p", "/Users/a1/Items/Latest", Some("Limit=12&ParentId=p")),
+        (
+            "/Items?ids=i1&fields=ProviderIds",
+            "/Items",
+            Some("ids=i1&fields=ProviderIds"),
+        ),
+        (
+            "/Users/a1/Items/Latest?Limit=12&ParentId=p",
+            "/Users/a1/Items/Latest",
+            Some("Limit=12&ParentId=p"),
+        ),
         ("/Shows/s1/Seasons?userId=x", "/Shows/s1/Seasons", None),
-        ("/Shows/s1/Episodes?seasonId=n&fields=MediaSources&x=1", "/Shows/s1/Episodes", Some("seasonId=n&fields=MediaSources")),
+        (
+            "/Shows/s1/Episodes?seasonId=n&fields=MediaSources&x=1",
+            "/Shows/s1/Episodes",
+            Some("seasonId=n&fields=MediaSources"),
+        ),
     ];
     let answers = reads
         .iter()
@@ -253,9 +270,10 @@ async fn every_library_read_goes_to_emby_under_the_gates_own_key_in_embys_header
             Some(KEY),
             "{path}"
         );
-        assert!(seen
-            .as_ref()
-            .is_some_and(|one| one.header("authorization").is_none()));
+        assert!(
+            seen.as_ref()
+                .is_some_and(|one| one.header("authorization").is_none())
+        );
     }
 }
 
@@ -275,8 +293,8 @@ async fn a_read_without_the_emby_routes_token_is_answered_401() {
             "{authorisation:?}"
         );
     }
-    assert!(fake.seen().is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -316,9 +334,11 @@ async fn an_administrators_emby_session_is_ended_in_embys_headers_and_its_token_
             .and_then(|one| one.header("x-emby-authorization")),
         Some(device.as_str())
     );
-    assert!(signed
-        .first()
-        .is_some_and(|one| one.header("x-emby-token").is_none()));
+    assert!(
+        signed
+            .first()
+            .is_some_and(|one| one.header("x-emby-token").is_none())
+    );
     let logouts = fake.sent("POST", "/Sessions/Logout");
     assert_eq!(logouts.len(), 1);
     assert_eq!(
@@ -331,10 +351,11 @@ async fn an_administrators_emby_session_is_ended_in_embys_headers_and_its_token_
             .and_then(|one| one.header("x-emby-authorization")),
         Some(device.as_str())
     );
-    assert!(fake
-        .all()
-        .iter()
-        .all(|one| one.header("authorization").is_none()));
+    assert!(
+        fake.all()
+            .iter()
+            .all(|one| one.header("authorization").is_none())
+    );
 }
 
 #[tokio::test]
@@ -375,7 +396,10 @@ async fn a_members_emby_sign_in_goes_back_as_it_came_and_another_device_is_refus
     );
     assert_eq!(elsewhere.status, StatusCode::FORBIDDEN);
     assert_eq!(fake.seen().len(), 1);
-    assert!(fake.sent("POST", "/Sessions/Logout").is_empty());
+    assert_eq!(
+        fake.sent("POST", "/Sessions/Logout"),
+        [] as [crate::fake::Seen; 0]
+    );
 }
 
 #[tokio::test]
@@ -453,6 +477,6 @@ async fn an_accounts_library_listing_is_refused_on_the_emby_route_and_recorded()
     .await;
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded(), ["GET /emby/Users/a1/Items"]);
 }

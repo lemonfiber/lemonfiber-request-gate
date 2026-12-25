@@ -8,8 +8,8 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use super::{answers, healthy, routes, serve, UP};
-use crate::fake::{ask, curate, curated, upstream, Config, MOVIES_TOKEN, TV_TOKEN};
+use super::{UP, answers, healthy, routes, serve};
+use crate::fake::{Config, MOVIES_TOKEN, TV_TOKEN, ask, curate, curated, upstream};
 
 #[tokio::test]
 async fn health_answers_ok_with_nothing_written() {
@@ -18,7 +18,7 @@ async fn health_answers_ok_with_nothing_written() {
     let answered = ask(config.service(), Method::GET, "/health", &[], Body::empty()).await;
 
     assert_eq!(answered.status, StatusCode::OK);
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -33,7 +33,7 @@ async fn every_call_is_refused_until_the_core_has_written_the_routes() {
         let answered = ask(config.service(), Method::GET, &path, &[], Body::empty()).await;
         assert_eq!(answered.status, StatusCode::FORBIDDEN, "{path}");
     }
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -51,7 +51,7 @@ async fn routes_that_cannot_be_read_answer_unavailable() {
     .await;
 
     assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -82,7 +82,7 @@ async fn a_route_the_core_did_not_write_is_refused_and_recorded() {
             "POST /health"
         ]
     );
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -100,7 +100,7 @@ async fn a_refusal_is_recorded_without_its_query_string_and_its_token() {
     .await;
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(answered.body.is_empty());
+    assert_eq!(answered.body, "");
     let record = config.read(File::Record);
     assert!(!record.contains(TV_TOKEN), "{record}");
     assert!(!record.contains("ana"), "{record}");
@@ -112,7 +112,7 @@ async fn a_refusal_is_recorded_without_its_query_string_and_its_token() {
             .collect::<Vec<_>>(),
         [("tv", "/tv/api/v3/tag", Outcome::Refused)]
     );
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -155,8 +155,8 @@ async fn a_listed_call_without_the_routes_token_is_answered_401_and_sent_nowhere
         );
     }
 
-    assert!(fake.seen().is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -185,15 +185,17 @@ async fn a_curators_token_in_its_header_is_admitted_and_never_passed_on() {
 
     let seen = fake.seen();
     assert_eq!(seen.len(), 2);
-    assert!(seen.iter().all(|one| one.header("x-api-key").is_none()
-        && one
-            .query
-            .as_deref()
-            .is_none_or(|query| !query.contains(TV_TOKEN))
-        && one
-            .headers
-            .values()
-            .all(|value| value.as_bytes() != TV_TOKEN.as_bytes())));
+    assert!(seen.iter().all(|one| {
+        one.header("x-api-key").is_none()
+            && one
+                .query
+                .as_deref()
+                .is_none_or(|query| !query.contains(TV_TOKEN))
+            && one
+                .headers
+                .values()
+                .all(|value| value.as_bytes() != TV_TOKEN.as_bytes())
+    }));
 }
 
 #[tokio::test]
@@ -212,7 +214,7 @@ async fn a_token_file_that_cannot_be_read_accepts_nothing() {
     .await;
 
     assert_eq!(answered.status, StatusCode::UNAUTHORIZED);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -246,7 +248,7 @@ async fn an_adapter_that_does_not_answer_is_a_bad_gateway() {
 
     assert_eq!(read.status, StatusCode::BAD_GATEWAY);
     assert_eq!(checked.status, StatusCode::BAD_GATEWAY);
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -302,7 +304,7 @@ async fn a_redirect_from_an_adapter_is_not_followed() {
     .await;
 
     assert_eq!(answered.status, StatusCode::BAD_GATEWAY);
-    assert!(elsewhere.seen().is_empty());
+    assert_eq!(elsewhere.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -321,7 +323,7 @@ async fn a_body_larger_than_the_gate_reads_is_refused() {
     .await;
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -388,7 +390,7 @@ async fn a_removal_that_cannot_be_recorded_is_not_asked() {
     let _ = std::fs::set_permissions(config.path(), std::fs::Permissions::from_mode(0o755));
 
     assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[cfg(unix)]
@@ -411,7 +413,7 @@ async fn a_refusal_that_cannot_be_recorded_is_still_refused() {
     let _ = std::fs::set_permissions(config.path(), std::fs::Permissions::from_mode(0o755));
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(fake.seen().is_empty());
+    assert_eq!(fake.seen(), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -524,7 +526,7 @@ async fn the_plex_route_is_answered_on_its_own_port_alone() {
     .await;
 
     assert_eq!(answered.status, StatusCode::FORBIDDEN);
-    assert!(fake.all().is_empty());
+    assert_eq!(fake.all(), [] as [crate::fake::Seen; 0]);
     assert_eq!(config.recorded(), ["GET /plex/library/sections"]);
 }
 
@@ -546,7 +548,7 @@ async fn a_status_an_upstream_answered_the_gates_own_read_with_is_handed_back() 
     .await;
 
     assert_eq!(answered.status(), StatusCode::NOT_FOUND);
-    assert!(config.recorded().is_empty());
+    assert_eq!(config.recorded(), [] as [String; 0]);
 }
 
 #[test]

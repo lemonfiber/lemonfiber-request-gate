@@ -17,6 +17,8 @@ mod front;
 mod holding;
 mod jellyfin;
 #[cfg(test)]
+mod lunarlight_pin;
+#[cfg(test)]
 mod manifest;
 mod plex;
 mod plextv;
@@ -139,7 +141,9 @@ async fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some(other) => {
-            eprintln!("request-gate: no command called {other}; run it bare to serve, `egress` to carry the gate's tunnels to plex.tv, `health` to ask whether it is serving, or `version` to print its version");
+            eprintln!(
+                "request-gate: no command called {other}; run it bare to serve, `egress` to carry the gate's tunnels to plex.tv, `health` to ask whether it is serving, or `version` to print its version"
+            );
             ExitCode::from(2)
         }
     }

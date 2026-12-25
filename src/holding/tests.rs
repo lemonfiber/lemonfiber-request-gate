@@ -1,8 +1,8 @@
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 
-use crate::formats::gate::{File, Kept, Kind, Outcome, Record, Upstreams};
 use crate::formats::TokenHash;
+use crate::formats::gate::{File, Kept, Kind, Outcome, Record, Upstreams};
 use lemonfiber_ports::service::{
     Failure, GateEntry, GateOutcome, GateRecord, Gated, Gating, Target,
 };
@@ -230,8 +230,8 @@ fn hash(token: &str) -> String {
 }
 
 #[tokio::test]
-async fn tokens_admitted_on_one_route_replace_its_tokens_and_leave_every_credential_and_other_route(
-) {
+async fn tokens_admitted_on_one_route_replace_its_tokens_and_leave_every_credential_and_other_route()
+ {
     let config = Config::new("tokens");
     let holding = config.holding();
     assert!(holding.admit(&routes()).await.is_ok());
@@ -440,11 +440,13 @@ async fn a_plex_route_is_held_with_how_the_request_service_is_linked_and_answere
         let config = Config::new("plex-held");
         let applied = plex(link.clone());
 
-        assert!(config
-            .holding()
-            .admit(std::slice::from_ref(&applied))
-            .await
-            .is_ok());
+        assert!(
+            config
+                .holding()
+                .admit(std::slice::from_ref(&applied))
+                .await
+                .is_ok()
+        );
 
         let held = crate::formats::gate::Upstreams::read(&config.read(File::Upstreams));
         let held = held.ok().and_then(|held| held.plex().cloned());
@@ -472,7 +474,7 @@ async fn a_plex_route_reached_without_tls_is_refused_and_nothing_is_written() {
         config.holding().admit(&[plain]).await,
         Err(Failure::Refused { detail, .. }) if detail.contains("TLS")
     ));
-    assert!(config.read(File::Upstreams).is_empty());
+    assert_eq!(config.read(File::Upstreams), "");
 }
 
 #[tokio::test]

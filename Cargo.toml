@@ -1,8 +1,8 @@
 [package]
 name = "lemonfiber-request-gate"
 version = "0.19.2"
-edition = "2021"
-rust-version = "1.95"
+edition = "2024"
+rust-version = "1.98"
 repository = "https://github.com/lemonfiber/lemonfiber-request-gate"
 authors = ["NightWorks.io"]
 license-file = "LICENSE"

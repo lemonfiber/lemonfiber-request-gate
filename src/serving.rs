@@ -4,13 +4,13 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use crate::formats::gate::{Kind, Outcome, Upstream};
 use crate::formats::Pins;
+use crate::formats::gate::{Kind, Outcome, Upstream};
+use axum::Router;
 use axum::body::to_bytes;
 use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::Router;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
@@ -20,7 +20,7 @@ use crate::curator::Curator;
 use crate::files::{Files, Routes};
 use crate::plextv::PlexTv;
 use crate::settings::Settings;
-use crate::upstream::{passed, Plan, Reach, Stop};
+use crate::upstream::{Plan, Reach, Stop, passed};
 use crate::version::Versions;
 use crate::{arr, jellyfin, plex, plextv};
 use lemonfiber_ports::service::PlexLink;
@@ -75,10 +75,10 @@ impl Service {
     /// nothing where it pins none.
     async fn client_for(&self, upstream: &Upstream) -> Option<reqwest::Client> {
         let mut pinned = self.pinned.lock().await;
-        if let Some((pins, client)) = pinned.as_ref() {
-            if *pins == upstream.pins {
-                return Some(client.clone());
-            }
+        if let Some((pins, client)) = pinned.as_ref()
+            && *pins == upstream.pins
+        {
+            return Some(client.clone());
         }
         let client = lemonfiber_pinned::client(upstream.pins.listed(), None)?;
         *pinned = Some((upstream.pins.clone(), client.clone()));
@@ -201,10 +201,10 @@ async fn answer(State(service): State<Arc<Service>>, request: Request) -> Respon
         }
         _ => Some(arr::token(&asked)),
     };
-    if let Some(token) = token {
-        if !service.files.accepts(&upstream.route, token).await {
-            return StatusCode::UNAUTHORIZED.into_response();
-        }
+    if let Some(token) = token
+        && !service.files.accepts(&upstream.route, token).await
+    {
+        return StatusCode::UNAUTHORIZED.into_response();
     }
     match listed {
         Listed::Arr(call) => curated(&service, upstream, &asked, call).await,
@@ -359,7 +359,7 @@ async fn carried(service: &Service, upstream: &Upstream, asked: &Asked, call: Se
         upstream,
     };
     if let Err(answer) = service.versions.supported(&reach).await {
-        return answer;
+        return *answer;
     }
     let plan = match call {
         Served::Jellyfin(call) => call.plan(&reach, asked).await,

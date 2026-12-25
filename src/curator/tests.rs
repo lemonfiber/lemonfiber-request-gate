@@ -2,7 +2,7 @@ use axum::http::Method as Verb;
 use lemonfiber_ports::http::{Http, Method, Request};
 use serde_json::json;
 
-use super::{method, Sent, LARGEST};
+use super::{LARGEST, Sent, method};
 use crate::fake::{json, raw, upstream};
 
 /// A request for `path` at `fake`'s address.

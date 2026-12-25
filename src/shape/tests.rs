@@ -1,6 +1,6 @@
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
-use super::{fields, nested, parameters, required, Shape};
+use super::{Shape, fields, nested, parameters, required};
 use crate::asked::Query;
 use crate::upstream::Stop;
 

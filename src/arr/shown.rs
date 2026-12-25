@@ -7,7 +7,7 @@ use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
     CatalogueEntry, CuratedTitle, DownloadState, Downloading, RegisteredFolder,
 };
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// The version of the API the series route presents: Sonarr's fourth, which asks no
 /// language profile.

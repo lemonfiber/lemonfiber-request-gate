@@ -24,7 +24,7 @@ fn the_root_names_no_route() {
     let asked = asked("/", None);
 
     assert_eq!(asked.route, "");
-    assert!(asked.segments().is_empty());
+    assert_eq!(asked.segments(), [] as [&str; 0]);
 }
 
 #[test]

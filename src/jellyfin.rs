@@ -12,16 +12,16 @@
 use std::fmt::Write;
 
 use aws_lc_rs::rand::{SecureRandom, SystemRandom};
-use axum::http::{header, HeaderName, HeaderValue, Method, StatusCode};
-use axum::response::{IntoResponse, Response};
 use axum::Json;
+use axum::http::{HeaderName, HeaderValue, Method, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use base64::Engine;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::asked::{Asked, Query, SCHEME};
 use crate::formats::gate::Kind;
-use crate::shape::{fields, identifier, object, parameters, Shape};
-use crate::upstream::{kept, passed, Built, Plan, Reach, Stop};
+use crate::shape::{Shape, fields, identifier, object, parameters};
+use crate::upstream::{Built, Plan, Reach, Stop, kept, passed};
 
 /// The name the request service gives itself to the media server: as the client its
 /// sign-ins come from, and as the app it mints a key for.

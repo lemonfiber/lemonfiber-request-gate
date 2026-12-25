@@ -8,15 +8,15 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use lemonfiber_contract::capabilities::library::curate;
 use lemonfiber_contract::Contracted;
+use lemonfiber_contract::capabilities::library::curate;
+use lemonfiber_ports::Client;
 use lemonfiber_ports::http::{Fetched, Http, Method, Request, Response, Unreachable};
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
     Catalogue, CatalogueEntry, CuratedTitle, Downloading, Failure, Fulfilling, QualityProfile,
     RegisteredFolder, TitleRequest,
 };
-use lemonfiber_ports::Client;
 
 use crate::formats::gate::Upstream;
 use crate::upstream::Stop;

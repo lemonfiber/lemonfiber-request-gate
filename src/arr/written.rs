@@ -1,9 +1,9 @@
 //! The writes on a curator's route: each a `request` built from the fields the list names,
 //! checked against what the curator holds before it is asked.
 
+use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::TitleRequest;
 use serde_json::{Map, Value};
@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use super::{reference, shown, whole};
 use crate::asked::Asked;
 use crate::curator::Curator;
-use crate::shape::{fields, nested, object, required, Shape};
+use crate::shape::{Shape, fields, nested, object, required};
 use crate::upstream::Stop;
 
 /// The field naming a quality profile.

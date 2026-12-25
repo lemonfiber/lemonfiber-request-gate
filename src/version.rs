@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::formats::gate::{Kind, Upstream};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -34,7 +34,7 @@ pub(crate) struct Versions {
 impl Versions {
     /// Whether `reach`'s upstream runs a version the gate forwards to; where it does
     /// not, or cannot be asked, the answer the call gets instead.
-    pub(crate) async fn supported(&self, reach: &Reach<'_>) -> Result<(), Response> {
+    pub(crate) async fn supported(&self, reach: &Reach<'_>) -> Result<(), Box<Response>> {
         let upstream = reach.upstream;
         let known = self
             .found
@@ -46,7 +46,9 @@ impl Versions {
         let verdict = if let Some(verdict) = known {
             verdict
         } else {
-            let verdict = asked(reach).await.map_err(unanswered)?;
+            let verdict = asked(reach)
+                .await
+                .map_err(|stop| Box::new(unanswered(stop)))?;
             self.found
                 .lock()
                 .await
@@ -55,7 +57,7 @@ impl Versions {
         };
         match verdict {
             Verdict::Supported => Ok(()),
-            Verdict::Unsupported(version) => Err(unsupported(&version)),
+            Verdict::Unsupported(version) => Err(Box::new(unsupported(&version))),
         }
     }
 }

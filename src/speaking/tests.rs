@@ -2,14 +2,14 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::formats::gate::File;
 use crate::formats::TokenHash;
+use crate::formats::gate::File;
 use lemonfiber_adapter_kit::web::Web;
-use lemonfiber_contract::capabilities::request::gate;
 use lemonfiber_contract::Contracted;
+use lemonfiber_contract::capabilities::request::gate;
 use lemonfiber_ports::service::{Gated, Gating, Target};
 
-use super::{about, kit, serve, UPSTREAM};
+use super::{UPSTREAM, about, kit, serve};
 
 struct Config(PathBuf);
 
@@ -158,11 +158,11 @@ async fn with_its_key_written_it_answers_the_core_on_the_contract_port() {
     let core = asked(at, &plugin_key());
     let mut admitted = None;
     for _ in 0..250 {
-        if let Some(core) = &core {
-            if let Ok(answer) = core.admitted().await {
-                admitted = Some(answer);
-                break;
-            }
+        if let Some(core) = &core
+            && let Ok(answer) = core.admitted().await
+        {
+            admitted = Some(answer);
+            break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }

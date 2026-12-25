@@ -7,7 +7,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 use tokio::net::TcpListener;
 
-use crate::fake::{ask, curated, json, upstream, Answered, Config, JELLYFIN_TOKEN, TV_TOKEN};
+use crate::fake::{Answered, Config, JELLYFIN_TOKEN, TV_TOKEN, ask, curated, json, upstream};
 use crate::serving::Service;
 
 /// Ask `service` for the quality profiles on the series route.
@@ -102,7 +102,7 @@ async fn emby_on_another_major_is_answered_503_naming_emby() {
         answered.body,
         "Emby 4.8.10.0 is not a version this gate supports"
     );
-    assert!(fake.sent("GET", "/Users").is_empty());
+    assert_eq!(fake.sent("GET", "/Users"), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -154,8 +154,8 @@ async fn every_call_on_a_media_server_of_another_major_is_answered_503_naming_it
         );
     }
     assert_eq!(fake.sent("GET", "/System/Info/Public").len(), 1);
-    assert!(fake.sent("GET", "/Users").is_empty());
-    assert!(config.recorded().is_empty());
+    assert_eq!(fake.sent("GET", "/Users"), [] as [crate::fake::Seen; 0]);
+    assert_eq!(config.recorded(), [] as [String; 0]);
 
     rewrite(&config, "jellyfin", |one| {
         one.majors = vec![10, 12];
@@ -178,7 +178,7 @@ async fn a_media_server_route_naming_no_major_supports_none() {
         answered.body,
         "Jellyfin 10.11.11 is not a version this gate supports"
     );
-    assert!(fake.sent("GET", "/Users").is_empty());
+    assert_eq!(fake.sent("GET", "/Users"), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -225,7 +225,7 @@ async fn a_media_server_that_does_not_say_its_version_is_a_bad_gateway() {
 
     assert_eq!(silent.status, StatusCode::BAD_GATEWAY);
     assert_eq!(unreachable.status, StatusCode::BAD_GATEWAY);
-    assert!(fake.sent("GET", "/Users").is_empty());
+    assert_eq!(fake.sent("GET", "/Users"), [] as [crate::fake::Seen; 0]);
 }
 
 #[tokio::test]
@@ -268,5 +268,5 @@ async fn a_media_server_refusing_its_version_hands_back_why() {
     let answered = users(&config.service()).await;
 
     assert_eq!(answered.status, StatusCode::UNAUTHORIZED);
-    assert!(fake.sent("GET", "/Users").is_empty());
+    assert_eq!(fake.sent("GET", "/Users"), [] as [crate::fake::Seen; 0]);
 }

@@ -1,8 +1,8 @@
 use axum::http::{Method, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::{asked, call, gate, held_film, held_series, holdings};
-use crate::fake::{curated, Answer, MOVIES_ROUTE, TV_ROUTE};
+use crate::fake::{Answer, MOVIES_ROUTE, TV_ROUTE, curated};
 
 /// What the request service sends to add a series it does not hold.
 fn series_added() -> Value {
@@ -266,5 +266,5 @@ async fn an_addition_of_a_title_the_curator_holds_or_a_body_that_is_no_object_is
 
     assert_eq!(held.status, StatusCode::FORBIDDEN);
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
-    assert!(asked(&fake, "request").is_empty());
+    assert_eq!(asked(&fake, "request"), [] as [serde_json::Value; 0]);
 }

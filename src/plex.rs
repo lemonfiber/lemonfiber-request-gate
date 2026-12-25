@@ -5,9 +5,9 @@
 //! asked with, so Plex is read as that account in every mode. Which server it is comes
 //! back without the address of the plex.tv account that claimed it.
 
-use axum::http::{header, HeaderName, HeaderValue, Method};
-use axum::response::IntoResponse;
 use axum::Json;
+use axum::http::{HeaderName, HeaderValue, Method, header};
+use axum::response::IntoResponse;
 use serde_json::Value;
 
 use crate::asked::Asked;
@@ -92,7 +92,7 @@ impl Call {
             Self::Status => {
                 return Ok(Plan::Answer(
                     Json(unnamed(reach.read(status(reach)?).await?)).into_response(),
-                ))
+                ));
             }
             Self::Sections => keyed(reach, "/library/sections")?,
             Self::Contents(id) => paged(
