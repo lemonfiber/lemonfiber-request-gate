@@ -8,8 +8,9 @@ use lemonfiber_adapter_kit::web::Web;
 use lemonfiber_contract::capabilities::request::gate;
 use lemonfiber_contract::Contracted;
 use lemonfiber_ports::service::{Gated, Gating, Target};
+use lemonfiber_request_gate::{about, UPSTREAM};
 
-use super::{about, kit, serve, UPSTREAM};
+use super::{kit, serve};
 
 struct Config(PathBuf);
 

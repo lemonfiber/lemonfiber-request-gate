@@ -13,8 +13,8 @@ use lemonfiber_contract::Contracted;
 use lemonfiber_ports::http::{Fetched, Http, Method, Request, Response, Unreachable};
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
-    Catalogue, CatalogueEntry, CuratedTitle, Downloading, Failure, Fulfilling, QualityProfile,
-    RegisteredFolder, TitleRequest,
+    Catalogue, CatalogueEntry, CuratedTitle, CuratorId, Downloading, Failure, Fulfilling,
+    QualityProfile, RegisteredFolder, TitleRequest,
 };
 use lemonfiber_ports::Client;
 
@@ -62,7 +62,11 @@ impl Curator {
 
     /// The title it holds as `id`, or none.
     pub(crate) async fn held_title(&self, id: i64) -> Result<Option<CuratedTitle>, Stop> {
-        self.read(self.adapter.held_title(self.media, id).await)
+        self.read(
+            self.adapter
+                .held_title(self.media, &CuratorId::integer(id))
+                .await,
+        )
     }
 
     /// The title `request` asks for, once it has taken the request.
@@ -72,12 +76,20 @@ impl Curator {
 
     /// Search for what it wants of the title it holds as `id`.
     pub(crate) async fn search(&self, id: i64) -> Result<(), Stop> {
-        self.read(self.adapter.search(self.media.into(), id).await)
+        self.read(
+            self.adapter
+                .search(self.media.into(), &CuratorId::integer(id))
+                .await,
+        )
     }
 
     /// Remove the title it holds as `id`, with its files.
     pub(crate) async fn remove(&self, id: i64) -> Result<(), Stop> {
-        self.read(self.adapter.remove(self.media, id).await)
+        self.read(
+            self.adapter
+                .remove(self.media, &CuratorId::integer(id))
+                .await,
+        )
     }
 
     /// What it is downloading.

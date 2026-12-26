@@ -175,7 +175,7 @@ impl Call {
             Made::Queue => {
                 parameters(query, &[("includeEpisode", Shape::Flag)])?;
                 let downloading = curator.downloading().await?;
-                Json(shown::queue(media, &downloading, shown::now())).into_response()
+                Json(shown::queue(media, &downloading, shown::now())?).into_response()
             }
             Made::Titles => {
                 let by = reference(media);
@@ -189,11 +189,11 @@ impl Call {
                     .iter()
                     .filter(|title| only.is_none_or(|reference| title.reference == reference))
                     .map(|title| shown::title(media, title))
-                    .collect();
+                    .collect::<Result<_, _>>()?;
                 Json(titles).into_response()
             }
             Made::Title(id) => match curator.held_title(id).await? {
-                Some(title) => Json(shown::title(media, &title)).into_response(),
+                Some(title) => Json(shown::title(media, &title)?).into_response(),
                 None => StatusCode::NOT_FOUND.into_response(),
             },
             Made::Lookup => Json(looked_up(curator, asked).await?).into_response(),
@@ -235,20 +235,20 @@ async fn looked_up(curator: &Curator, asked: &Asked) -> Result<Vec<Value>, Stop>
     if let Some(reference) = by_reference {
         let reference = number(reference).ok_or(Stop::Refused)?;
         let found = curator.catalogued(reference).await?;
-        return Ok(found
+        return found
             .iter()
             .map(|title| shown::title(media, title))
-            .collect());
+            .collect();
     }
     if media != Kind::Tv || term.is_empty() {
         return Err(Stop::Refused);
     }
-    Ok(curator
+    curator
         .lookup(term)
         .await?
         .iter()
         .map(shown::entry)
-        .collect())
+        .collect()
 }
 
 /// `POST /command`: a refresh of download tracking, answered by the gate, or a search for
