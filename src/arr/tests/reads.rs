@@ -499,3 +499,26 @@ async fn an_id_that_is_not_written_as_a_whole_number_is_an_answer_the_gate_canno
         }
     }
 }
+
+#[tokio::test]
+async fn a_title_the_catalogue_knows_and_the_curator_does_not_hold_is_shown_without_an_id() {
+    let mut unheld = held_series();
+    if let Some(unheld) = unheld.as_object_mut() {
+        unheld.insert("id".to_owned(), json!(null));
+    }
+    let (config, _fake) = gate("known-unheld", vec![curated("catalogued", &unheld)]).await;
+
+    let found = call(
+        &config,
+        Method::GET,
+        TV_ROUTE,
+        "/series/lookup",
+        "term=tvdb:81189",
+        None,
+    )
+    .await;
+
+    assert_eq!(found.status, StatusCode::OK);
+    assert_eq!(found.json().pointer("/0/tvdbId"), Some(&json!(81189)));
+    assert_eq!(found.json().pointer("/0/id"), None);
+}
