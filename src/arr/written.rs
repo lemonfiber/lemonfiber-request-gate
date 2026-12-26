@@ -89,7 +89,7 @@ pub(super) async fn added(curator: &Curator, asked: &Asked) -> Result<Response, 
         search,
     };
     let title = curator.request(&request).await?;
-    Ok(Json(shown::title(media, &title)).into_response())
+    Ok(Json(shown::title(media, &title)?).into_response())
 }
 
 /// `PUT /series`, `PUT /movie`: a request for a title the curator holds, the seasons the
@@ -116,7 +116,7 @@ pub(super) async fn monitored(curator: &Curator, asked: &Asked) -> Result<Respon
         search: !tv && search,
     };
     let title = curator.request(&request).await?;
-    Ok(Json(shown::title(media, &title)).into_response())
+    Ok(Json(shown::title(media, &title)?).into_response())
 }
 
 /// Whether `sent` asks for a search once its request is taken.

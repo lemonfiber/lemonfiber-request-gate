@@ -1,8 +1,27 @@
 use axum::http::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::{asked, call, gate, held_film, held_series};
 use crate::fake::{curated, KEY, MOVIES_ROUTE, TV_ROUTE};
+
+/// What a lookup finds: one series the curator holds as `id`.
+fn named_as(id: &str) -> Value {
+    json!([{ "title": "Held", "year": null, "reference": 5, "held_as": id }])
+}
+
+/// What a curator is downloading: one release for the title it holds as `id`.
+fn downloading_as(id: &str) -> Value {
+    json!([{
+        "title_id": id,
+        "release": "Held.S01E01",
+        "bytes": 10,
+        "left": 10,
+        "expected": null,
+        "state": "queued",
+        "download_id": null,
+        "episode": null,
+    }])
+}
 
 #[tokio::test]
 async fn the_status_names_the_api_and_the_path_of_each_route_and_asks_nobody() {
@@ -411,4 +430,95 @@ async fn the_queue_is_what_the_curator_is_downloading() {
     );
     assert_eq!(unshaped.status, StatusCode::FORBIDDEN);
     assert_eq!(asked(&fake, "downloading"), [json!({ "kind": "tv" })]);
+}
+
+#[tokio::test]
+async fn an_id_a_curator_answers_as_text_is_the_number_it_is_written_as() {
+    let mut titled = held_series();
+    if let Some(titled) = titled.as_object_mut() {
+        titled.insert("id".to_owned(), json!("12"));
+    }
+    let (config, fake) = gate(
+        "text-ids",
+        vec![
+            curated("held_title", &titled),
+            curated("lookup", &named_as("12")),
+            curated("downloading", &downloading_as("12")),
+        ],
+    )
+    .await;
+
+    let title = call(&config, Method::GET, TV_ROUTE, "/series/12", "", None).await;
+    let found = call(
+        &config,
+        Method::GET,
+        TV_ROUTE,
+        "/series/lookup",
+        "term=Held",
+        None,
+    )
+    .await;
+    let queue = call(&config, Method::GET, TV_ROUTE, "/queue", "", None).await;
+
+    assert_eq!(title.json().pointer("/id"), Some(&json!(12)));
+    assert_eq!(found.json().pointer("/0/id"), Some(&json!(12)));
+    assert_eq!(
+        queue.json().pointer("/records/0/seriesId"),
+        Some(&json!(12))
+    );
+    assert_eq!(
+        asked(&fake, "held_title"),
+        [json!({ "kind": "tv", "id": 12 })]
+    );
+}
+
+#[tokio::test]
+async fn an_id_that_is_not_written_as_a_whole_number_is_an_answer_the_gate_cannot_read() {
+    for id in ["b10a8db1", "012"] {
+        let mut titled = held_series();
+        if let Some(titled) = titled.as_object_mut() {
+            titled.insert("id".to_owned(), json!(id));
+        }
+        let (config, _fake) = gate(
+            "ids-unnumbered",
+            vec![
+                curated("titles", &json!([titled])),
+                curated("lookup", &named_as(id)),
+                curated("downloading", &downloading_as(id)),
+            ],
+        )
+        .await;
+
+        for (path, query) in [
+            ("/series", ""),
+            ("/series/lookup", "term=Held"),
+            ("/queue", ""),
+        ] {
+            let answered = call(&config, Method::GET, TV_ROUTE, path, query, None).await;
+            assert_eq!(answered.status, StatusCode::BAD_GATEWAY, "{id} {path}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_title_the_catalogue_knows_and_the_curator_does_not_hold_is_shown_without_an_id() {
+    let mut unheld = held_series();
+    if let Some(unheld) = unheld.as_object_mut() {
+        unheld.insert("id".to_owned(), json!(null));
+    }
+    let (config, _fake) = gate("known-unheld", vec![curated("catalogued", &unheld)]).await;
+
+    let found = call(
+        &config,
+        Method::GET,
+        TV_ROUTE,
+        "/series/lookup",
+        "term=tvdb:81189",
+        None,
+    )
+    .await;
+
+    assert_eq!(found.status, StatusCode::OK);
+    assert_eq!(found.json().pointer("/0/tvdbId"), Some(&json!(81189)));
+    assert_eq!(found.json().pointer("/0/id"), None);
 }

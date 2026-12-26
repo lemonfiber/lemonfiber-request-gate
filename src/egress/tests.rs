@@ -400,10 +400,12 @@ async fn the_gates_account_read_runs_its_own_tls_to_plex_tv_through_the_tunnel()
 
     let carried = tokio::time::timeout(std::time::Duration::from_secs(5), async {
         let (mut stream, _) = upstream.accept().await.ok()?;
-        let mut hello = vec![0_u8; 512];
-        let count = stream.read(&mut hello).await.ok()?;
-        hello.truncate(count);
-        Some(hello)
+        let mut header = [0_u8; 5];
+        stream.read_exact(&mut header).await.ok()?;
+        let [_, _, _, high, low] = header;
+        let mut hello = vec![0_u8; usize::from(u16::from_be_bytes([high, low]))];
+        stream.read_exact(&mut hello).await.ok()?;
+        Some([header.as_slice(), &hello].concat())
     })
     .await
     .ok()

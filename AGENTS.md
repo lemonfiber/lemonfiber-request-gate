@@ -9,7 +9,7 @@
 
 ## What this repo is
 
-The request gate: the request service's one path to the curators that file series and films and to the media server, Jellyfin, Emby or Plex (ADR-0032, ADR-0057, ADR-0060). One Rust binary crate and one distroless image that publishes no port. See the spec:
+The request gate: the request service's one path to the curators that file series and films and to the media server, Jellyfin, Emby or Plex (ADR-0032, ADR-0057, ADR-0060). One Rust crate and one distroless image that publishes no port. See the spec:
 [`30-repos/lemonfiber-request-gate.md`](https://github.com/lemonfiber/spec/blob/main/30-repos/lemonfiber-request-gate.md).
 
 ## The one rule you cannot break here
@@ -21,4 +21,4 @@ The request gate: the request service's one path to the curators that file serie
 - `unsafe` is **forbidden**. No `unwrap`/`expect`/`panic`/`todo` in non-test code.
 - **No lint suppressions in `src/`**: change the code or the rule, never `#[allow]`.
 - The image stays distroless and non-root, with nothing in it but the binary.
-- **`conformance/request.gate@1/` holds one recording per case of `request.gate@1`**, which the image `plugin.toml` pins answers itself (`ARCH-R344`), written by `lemonfiber plugin record .` at the core `targets.toml` names. Re-record whenever an answer or the pinned image changes; a credential minted for a run is recorded as `{minted:sha256}` where an answer holds its SHA-256.
+- **`conformance/request.gate@1/` holds one recording per case of `request.gate@1`**, which the image `plugin.toml` pins answers itself (`ARCH-R344`), written by `lemonfiber plugin record .` at the core `targets.toml` names. Re-record whenever an answer or the pinned image changes; a credential minted for a run is recorded as `{minted:sha256}` where an answer holds its SHA-256. `tests/conformance.rs` holds them to the one judge the core reads recordings with, and what `src/lib.rs` says the service speaks to `plugin.toml` (`ARCH-R988`).

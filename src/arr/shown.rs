@@ -5,9 +5,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
-    CatalogueEntry, CuratedTitle, DownloadState, Downloading, RegisteredFolder,
+    CatalogueEntry, CuratedTitle, CuratorId, DownloadState, Downloading, RegisteredFolder,
 };
 use serde_json::{json, Map, Value};
+
+use crate::upstream::Stop;
 
 /// The version of the API the series route presents: Sonarr's fourth, which asks no
 /// language profile.
@@ -36,12 +38,23 @@ pub(super) fn status(media: Kind, route: &str) -> Value {
     json!({ "version": version, "urlBase": format!("/{route}") })
 }
 
+/// The whole number `id` is written as, as Sonarr and Radarr number what they hold: a
+/// curator's id that is none, or is not written as one is, could not be asked back by it,
+/// so the gate cannot read the answer it came in.
+fn numbered(id: &CuratorId) -> Result<i64, Stop> {
+    id.as_str()
+        .parse::<i64>()
+        .ok()
+        .filter(|number| number.to_string() == id.as_str())
+        .ok_or(Stop::Unreachable)
+}
+
 /// `title`, a series or a film as `media` says, as Sonarr or Radarr answers one: its slug
 /// the reference.
-pub(super) fn title(media: Kind, title: &CuratedTitle) -> Value {
+pub(super) fn title(media: Kind, title: &CuratedTitle) -> Result<Value, Stop> {
     let mut shown = Map::new();
-    if let Some(id) = title.id {
-        shown.insert("id".to_owned(), Value::from(id));
+    if let Some(id) = &title.id {
+        shown.insert("id".to_owned(), Value::from(numbered(id)?));
     }
     shown.insert("title".to_owned(), Value::from(title.title.clone()));
     shown.insert(
@@ -90,14 +103,14 @@ pub(super) fn title(media: Kind, title: &CuratedTitle) -> Value {
             shown.insert("hasFile".to_owned(), Value::from(title.files > 0));
         }
     }
-    Value::Object(shown)
+    Ok(Value::Object(shown))
 }
 
 /// `entry`, a series the catalogue holds for a name, as Sonarr answers one.
-pub(super) fn entry(entry: &CatalogueEntry) -> Value {
+pub(super) fn entry(entry: &CatalogueEntry) -> Result<Value, Stop> {
     let mut shown = Map::new();
-    if let Some(id) = entry.held_as {
-        shown.insert("id".to_owned(), Value::from(id));
+    if let Some(id) = &entry.held_as {
+        shown.insert("id".to_owned(), Value::from(numbered(id)?));
     }
     shown.insert("title".to_owned(), Value::from(entry.title.clone()));
     shown.insert(
@@ -111,7 +124,7 @@ pub(super) fn entry(entry: &CatalogueEntry) -> Value {
     shown.insert("tvdbId".to_owned(), Value::from(entry.reference));
     shown.insert("seasons".to_owned(), json!([]));
     shown.insert("images".to_owned(), json!([]));
-    Value::Object(shown)
+    Ok(Value::Object(shown))
 }
 
 /// `folders`, as Sonarr and Radarr answer their root folders: with no free or total space
@@ -133,7 +146,7 @@ pub(super) fn folders(folders: &[RegisteredFolder]) -> Value {
 
 /// What the curator filing `media` is downloading, as Sonarr and Radarr answer their
 /// queue, asked at `now`, in seconds since the Unix epoch.
-pub(super) fn queue(media: Kind, downloading: &[Downloading], now: i64) -> Value {
+pub(super) fn queue(media: Kind, downloading: &[Downloading], now: i64) -> Result<Value, Stop> {
     let title_id = match media {
         Kind::Tv => "seriesId",
         Kind::Movies => "movieId",
@@ -144,7 +157,7 @@ pub(super) fn queue(media: Kind, downloading: &[Downloading], now: i64) -> Value
         .map(|(one, place)| {
             let mut record = Map::new();
             record.insert("id".to_owned(), Value::from(place));
-            record.insert(title_id.to_owned(), Value::from(one.title_id));
+            record.insert(title_id.to_owned(), Value::from(numbered(&one.title_id)?));
             record.insert("title".to_owned(), Value::from(one.release.clone()));
             record.insert("size".to_owned(), Value::from(one.bytes));
             record.insert("sizeleft".to_owned(), Value::from(one.left));
@@ -169,15 +182,15 @@ pub(super) fn queue(media: Kind, downloading: &[Downloading], now: i64) -> Value
                     }),
                 );
             }
-            Value::Object(record)
+            Ok(Value::Object(record))
         })
-        .collect();
-    json!({
+        .collect::<Result<_, Stop>>()?;
+    Ok(json!({
         "page": 1,
         "pageSize": records.len(),
         "totalRecords": records.len(),
         "records": records,
-    })
+    }))
 }
 
 /// `state`, as Sonarr and Radarr name where a download stands.

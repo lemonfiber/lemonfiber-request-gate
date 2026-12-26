@@ -8,22 +8,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lemonfiber_adapter_kit::Kit;
-use lemonfiber_contract::adapter::About;
 use lemonfiber_contract::capabilities::request::gate;
+use lemonfiber_request_gate::about;
 
 use crate::holding::Holding;
-
-/// What the gate calls itself as the upstream it answers for.
-pub(crate) const UPSTREAM: &str = "lemonfiber request gate";
-
-/// What the gate says it is: the one contract it speaks, for itself.
-pub(crate) fn about() -> About {
-    About {
-        speaks: vec![lemonfiber_contract::spoken(gate::CAPABILITY, gate::MAJOR)],
-        upstream: UPSTREAM.to_owned(),
-        releases: Vec::new(),
-    }
-}
 
 /// `request.gate`, served under `key` from what is held in `config`.
 pub(crate) fn kit(key: String, config: &Path) -> Kit {

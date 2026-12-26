@@ -1,5 +1,5 @@
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{DownloadState, Downloading};
+use lemonfiber_ports::service::{CuratorId, DownloadState, Downloading};
 use serde_json::json;
 
 use super::{civil, instant, left, now, queue, state};
@@ -52,7 +52,7 @@ fn each_state_is_named_as_sonarr_names_it() {
 #[test]
 fn a_film_download_names_its_film_and_the_time_left_from_now() {
     let downloading = [Downloading {
-        title_id: 7,
+        title_id: CuratorId::integer(7),
         release: "The.Matrix".to_owned(),
         bytes: 5,
         left: 1,
@@ -66,8 +66,8 @@ fn a_film_download_names_its_film_and_the_time_left_from_now() {
     let answered = queue(Kind::Movies, &downloading, 0);
 
     assert_eq!(
-        answered,
-        json!({
+        answered.ok(),
+        Some(json!({
             "page": 1,
             "pageSize": 1,
             "totalRecords": 1,
@@ -81,7 +81,7 @@ fn a_film_download_names_its_film_and_the_time_left_from_now() {
                 "timeleft": "1.01:01:01",
                 "estimatedCompletionTime": "1970-01-02T01:01:01Z",
             }],
-        })
+        }))
     );
 }
 
