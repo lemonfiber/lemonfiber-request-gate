@@ -23,6 +23,6 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: lemonfiber/spec/.github/workflows/rust-service-release.yml@d9ecae6ee4fbc20850c8343c6fbfcf5e96622692 # v1.0.220
+    uses: lemonfiber/spec/.github/workflows/rust-service-release.yml@d088fc7bdfd43b857cd8ca9c00bb7302b8f9e085 # v1.0.221
     secrets:
       RELEASE_APP_KEY: ${{ secrets.RELEASE_APP_KEY }}
