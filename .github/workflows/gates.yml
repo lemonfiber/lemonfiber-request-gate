@@ -24,6 +24,6 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-    uses: lemonfiber/spec/.github/workflows/gates.yml@d9ecae6ee4fbc20850c8343c6fbfcf5e96622692 # v1.0.220
+    uses: lemonfiber/spec/.github/workflows/gates.yml@d088fc7bdfd43b857cd8ca9c00bb7302b8f9e085 # v1.0.221
     with:
       checks: spec-check hygiene workflow-pins security dco commitlint squash-message explain goals
