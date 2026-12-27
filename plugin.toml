@@ -14,8 +14,8 @@ forms       = ["library", "full"]
 id            = "request-gate"
 name          = "Request gate"
 image         = "ghcr.io/lemonfiber/request-gate"
-digest        = "sha256:048755fd4e713e0fe302ba81f71d22335806a44ed9f2444560464b2cf700f419"
-tag           = "main-910769a11df0"
+digest        = "sha256:cf7fa1b944ba745294df7d486aad2578af9f77cffa8f0eafcbf0bd34ae6275ee"
+tag           = "main-a3362cb98a57"
 listens       = 5057
 health        = { kind = "container" }
 criticality   = "important"
@@ -36,8 +36,8 @@ LEMONFIBER_REQUEST_GATE_PLEX_TV_THROUGH = "http://request-gate-egress:3128"
 id            = "request-gate-egress"
 name          = "Request gate egress"
 image         = "ghcr.io/lemonfiber/request-gate"
-digest        = "sha256:048755fd4e713e0fe302ba81f71d22335806a44ed9f2444560464b2cf700f419"
-tag           = "main-910769a11df0"
+digest        = "sha256:cf7fa1b944ba745294df7d486aad2578af9f77cffa8f0eafcbf0bd34ae6275ee"
+tag           = "main-a3362cb98a57"
 args          = ["egress"]
 listens       = 3128
 health        = { kind = "container" }
