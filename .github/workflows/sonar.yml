@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: lemonfiber/spec/.github/workflows/rust-coverage.yml@d088fc7bdfd43b857cd8ca9c00bb7302b8f9e085 # v1.0.221
+    uses: lemonfiber/spec/.github/workflows/rust-coverage.yml@148e3e1bde648f2af987d02f1a4b1741e6c835dd # v1.0.223
     with:
       # A ceiling rather than an allowance: it may not rise past what stands
       # against `main`, and at zero the gate refuses the first issue.
