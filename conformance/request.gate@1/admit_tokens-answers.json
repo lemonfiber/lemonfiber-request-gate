@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:53baae12432a3d4e765c412f7a865b3d4a72b0dde5b38cc3c53380ffb62987c7",
+  "recorded_from": "ghcr.io/lemonfiber/request-gate@sha256:77b70abec240e4ab45fe7cc3959eec098787ac3426313904490c953033cfe9be",
   "note": "The case's tokens admitted on one route the gate admits, every credential and every other route's tokens left as they were.",
   "request": {"method": "POST", "path": "/lemonfiber/request.gate/v1/admit_tokens", "accept": "application/json"},
   "response": {
