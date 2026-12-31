@@ -16,6 +16,7 @@ use crate::formats::gate::{
 use crate::formats::{Pins, TokenHash};
 use crate::serving::Service;
 use async_trait::async_trait;
+use lemonfiber_adapter_kit::guarding::own;
 use lemonfiber_ports::media;
 use lemonfiber_ports::service::{
     Admitted, Failure, GateEntry, GateOutcome, GateRecord, Gated, Gating, HeldBack, PlexLink,
@@ -71,7 +72,11 @@ impl Holding {
         match tokio::fs::read_to_string(self.config.join(file.name())).await {
             Ok(text) => Ok(Some(text)),
             Err(missing) if missing.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(_) => Err(refused(&format!("{} could not be read", file.name()))),
+            Err(_) => Err(refused(match file {
+                File::Upstreams => "the routes could not be read",
+                File::Tokens => "the tokens could not be read",
+                File::Record | File::HeldBack => "the record could not be read",
+            })),
         }
     }
 }
@@ -141,7 +146,7 @@ impl Gating for Holding {
             .map_err(|_| refused("the routes could not be read"))?
             .unwrap_or_else(|| Upstreams::of(Vec::new()));
         if upstreams.route(route).is_none() {
-            return Err(refused(&format!("it admits no route under {route:?}")));
+            return Err(refused("it admits no route of the name it is given"));
         }
         let held = self
             .held(File::Tokens)
@@ -228,7 +233,7 @@ fn encrypted(route: &Gated, pins: &[String]) -> Result<Pins, Failure> {
     if !route.address.starts_with(ENCRYPTED) {
         return Err(refused("the media server is reached only over TLS"));
     }
-    Pins::of(pins).map_err(|unreadable| refused(&unreadable.to_string()))
+    Pins::of(pins).map_err(|_| refused("a certificate to pin is not named by its SHA-256"))
 }
 
 /// The tokens `route` admits, as the tokens file holds them, or why one is refused.
@@ -255,9 +260,7 @@ fn kind(target: &Target) -> Result<Kind, Failure> {
         Target::Curator { media_type } => match media::Kind::for_media_type(media_type) {
             Some(media::Kind::Tv) => Ok(Kind::Tv),
             Some(media::Kind::Movies) => Ok(Kind::Movies),
-            None => Err(refused(&format!(
-                "it reaches no curator filing {media_type}"
-            ))),
+            None => Err(refused("it reaches no curator of this kind of media")),
         },
         Target::MediaServer { .. } => Ok(Kind::Jellyfin),
         Target::Emby { .. } => Ok(Kind::Emby),
@@ -296,11 +299,11 @@ fn hashed(token: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
-/// A refusal saying `detail`.
-fn refused(detail: &str) -> Failure {
+/// A refusal for `why`, a sentence of the gate's own.
+fn refused(why: &'static str) -> Failure {
     Failure::Refused {
         service: SERVICE.to_owned(),
-        detail: detail.to_owned(),
+        detail: own(why),
     }
 }
 

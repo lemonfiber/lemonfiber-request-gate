@@ -273,7 +273,7 @@ async fn tokens_are_refused_on_a_route_it_does_not_admit_or_unlike_a_sha256_and_
     let holding = config.holding();
     let unadmitted = holding.admit_tokens("tv", &[hash("early")]).await;
     assert!(
-        matches!(&unadmitted, Err(Failure::Refused { detail, .. }) if detail.contains("\"tv\"")),
+        matches!(&unadmitted, Err(Failure::Refused { detail, .. }) if detail.contains("admits no route")),
         "{unadmitted:?}"
     );
     assert!(holding.admit(&routes()).await.is_ok());
