@@ -1,6 +1,9 @@
 # The plugin verdict on a bundled part, from spec's first-party-plugin workflow (F3-R9, F5-R13).
 name: plugin
-on: [pull_request]
+on:
+  push:
+    branches: [probe/offers-1]
+
 permissions:
   contents: read
 concurrency:

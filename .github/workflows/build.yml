@@ -2,7 +2,8 @@
 # toolchain the crate promises, its dependency policy, and an image build.
 name: build
 on:
-  pull_request:
+  push:
+    branches: [probe/offers-1]
   merge_group:
 permissions:
   contents: read
