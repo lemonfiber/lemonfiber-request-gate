@@ -2,19 +2,26 @@
 //!
 //! A curator's route speaks `library.curate`, which its adapter answers for whatever the
 //! curator runs. The media server is supported when the first number of its version is
-//! one of the majors its route names. Each route is asked on the first call that reaches
-//! it, and what it answered holds until the core writes that route differently.
+//! one of the majors its route names. A route is asked on the first call that reaches it, and
+//! again on the first call once its last answer is a minute old. An answer holds until the
+//! route gives another or the core writes that route differently, so one that does not say its
+//! version when asked again is taken at its last answer.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use crate::formats::gate::{Kind, Upstream};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
 use tokio::sync::Mutex;
+use tokio::time::Instant;
 
 use crate::upstream::{Reach, Stop};
 use crate::{jellyfin, plex};
+
+/// How long after a route's upstream answered it is asked again.
+const ASKED_AGAIN_AFTER: Duration = Duration::from_secs(60);
 
 /// What a route's upstream answered when asked its version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,10 +32,18 @@ enum Verdict {
     Unsupported(String),
 }
 
-/// What each route's upstream answered, with the route as it was when asked.
+/// What one route's upstream answered: the route as it was when asked, and when it answered.
+#[derive(Debug, Clone)]
+struct Found {
+    upstream: Upstream,
+    verdict: Verdict,
+    answered: Instant,
+}
+
+/// What each route's upstream answered last.
 #[derive(Debug, Default)]
 pub(crate) struct Versions {
-    found: Mutex<HashMap<String, (Upstream, Verdict)>>,
+    found: Mutex<HashMap<String, Found>>,
 }
 
 impl Versions {
@@ -41,17 +56,26 @@ impl Versions {
             .lock()
             .await
             .get(&upstream.route)
-            .filter(|(asked, _)| asked == upstream)
-            .map(|(_, verdict)| verdict.clone());
-        let verdict = if let Some(verdict) = known {
-            verdict
-        } else {
-            let verdict = asked(reach).await.map_err(unanswered)?;
-            self.found
-                .lock()
-                .await
-                .insert(upstream.route.clone(), (upstream.clone(), verdict.clone()));
-            verdict
+            .filter(|found| found.upstream == *upstream)
+            .cloned();
+        let verdict = match known {
+            Some(found) if found.answered.elapsed() < ASKED_AGAIN_AFTER => found.verdict,
+            known => match (asked(reach).await, known) {
+                (Ok(verdict), _) => {
+                    let found = Found {
+                        upstream: upstream.clone(),
+                        verdict: verdict.clone(),
+                        answered: Instant::now(),
+                    };
+                    self.found
+                        .lock()
+                        .await
+                        .insert(upstream.route.clone(), found);
+                    verdict
+                }
+                (Err(_), Some(last)) => last.verdict,
+                (Err(stop), None) => return Err(unanswered(stop)),
+            },
         };
         match verdict {
             Verdict::Supported => Ok(()),

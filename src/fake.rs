@@ -348,10 +348,18 @@ pub(crate) struct Fake {
     pub(crate) address: String,
     pub(crate) tls: String,
     pub(crate) pin: String,
+    answers: Arc<Mutex<Vec<Answer>>>,
     seen: Arc<Mutex<Vec<Seen>>>,
 }
 
 impl Fake {
+    /// Answer with `answer` from now on, before anything it was told earlier.
+    pub(crate) fn answering(&self, answer: Answer) {
+        if let Ok(mut answers) = self.answers.lock() {
+            answers.insert(0, answer);
+        }
+    }
+
     /// Everything it was sent, in order.
     pub(crate) fn all(&self) -> Vec<Seen> {
         self.seen
@@ -386,7 +394,8 @@ pub(crate) async fn upstream(mut answers: Vec<Answer>) -> Fake {
         &serde_json::json!({ "Version": VERSION, "ServerName": "home" }),
     ));
     let seen = Arc::new(Mutex::new(Vec::new()));
-    let state = (Arc::new(answers), Arc::clone(&seen));
+    let answers = Arc::new(Mutex::new(answers));
+    let state = (Arc::clone(&answers), Arc::clone(&seen));
     let app = Router::new().fallback(answered).with_state(state);
     let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))).await;
     let at = listener
@@ -410,11 +419,12 @@ pub(crate) async fn upstream(mut answers: Vec<Answer>) -> Fake {
         address: format!("http://{at}"),
         tls,
         pin,
+        answers,
         seen,
     }
 }
 
-type Told = (Arc<Vec<Answer>>, Arc<Mutex<Vec<Seen>>>);
+type Told = (Arc<Mutex<Vec<Answer>>>, Arc<Mutex<Vec<Seen>>>);
 
 async fn answered(State((answers, seen)): State<Told>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
@@ -428,10 +438,13 @@ async fn answered(State((answers, seen)): State<Told>, request: Request) -> Resp
             body: serde_json::from_slice(&body).ok(),
         });
     }
-    let Some(answer) = answers
-        .iter()
-        .find(|answer| answer.method == parts.method && answer.path == parts.uri.path())
-    else {
+    let told = answers.lock().ok().and_then(|answers| {
+        answers
+            .iter()
+            .find(|answer| answer.method == parts.method && answer.path == parts.uri.path())
+            .cloned()
+    });
+    let Some(answer) = told else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let mut response = Response::new(Body::from(answer.body.clone()));

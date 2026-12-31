@@ -46,6 +46,7 @@ url = "2"
 lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d", features = ["testing"] }
 lemonfiber-pinned = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d", features = ["test-support"] }
 lemonfiber-plugin = { git = "https://github.com/lemonfiber/lemonfiber", rev = "40276df1bf7b7b35db7055c8a9e5ca4a3f33619d" }
+tokio = { version = "1", features = ["test-util"] }
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws_lc_rs", "pem"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }

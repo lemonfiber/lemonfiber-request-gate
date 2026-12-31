@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 use tokio::net::TcpListener;
 
+use super::ASKED_AGAIN_AFTER;
 use crate::fake::{ask, curated, json, upstream, Answered, Config, JELLYFIN_TOKEN, TV_TOKEN};
 use crate::serving::Service;
 
@@ -120,6 +121,71 @@ async fn a_media_server_on_a_supported_major_is_asked_once() {
     );
     assert_eq!(fake.sent("GET", "/System/Info/Public").len(), 1);
     assert_eq!(fake.sent("GET", "/Users").len(), 2);
+}
+
+/// Let `time` pass at once.
+async fn passes(time: std::time::Duration) {
+    tokio::time::pause();
+    tokio::time::advance(time).await;
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn a_media_server_updated_to_an_unsupported_major_is_refused_after_a_minute() {
+    let fake = upstream(vec![json(Method::GET, "/Users", &json!([]))]).await;
+    let config = Config::new("jellyfin-updated").with_upstream(&fake);
+    let service = config.service();
+    let asked = || fake.sent("GET", "/System/Info/Public").len();
+
+    assert_eq!(users(&service).await.status, StatusCode::OK);
+    fake.answering(json(
+        Method::GET,
+        "/System/Info/Public",
+        &json!({ "Version": "12.1.0" }),
+    ));
+    passes(ASKED_AGAIN_AFTER / 2).await;
+    assert_eq!(users(&service).await.status, StatusCode::OK);
+    assert_eq!(asked(), 1);
+
+    passes(ASKED_AGAIN_AFTER / 2).await;
+    let refused = users(&service).await;
+
+    assert_eq!(refused.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        refused.body,
+        "Jellyfin 12.1.0 is not a version this gate supports"
+    );
+    assert_eq!(asked(), 2);
+    assert_eq!(fake.sent("GET", "/Users").len(), 2);
+}
+
+#[tokio::test]
+async fn a_media_server_silent_when_asked_again_is_taken_at_its_last_answer_until_it_gives_another()
+{
+    let fake = upstream(vec![json(Method::GET, "/Users", &json!([]))]).await;
+    let config = Config::new("jellyfin-went-silent").with_upstream(&fake);
+    let service = config.service();
+
+    assert_eq!(users(&service).await.status, StatusCode::OK);
+    fake.answering(crate::fake::status(
+        Method::GET,
+        "/System/Info/Public",
+        StatusCode::SERVICE_UNAVAILABLE,
+    ));
+    passes(ASKED_AGAIN_AFTER).await;
+    assert_eq!(users(&service).await.status, StatusCode::OK);
+    assert_eq!(fake.sent("GET", "/System/Info/Public").len(), 2);
+
+    fake.answering(json(
+        Method::GET,
+        "/System/Info/Public",
+        &json!({ "Version": "12.1.0" }),
+    ));
+
+    assert_eq!(
+        users(&service).await.status,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
 }
 
 #[tokio::test]
