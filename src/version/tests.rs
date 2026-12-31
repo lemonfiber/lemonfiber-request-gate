@@ -336,3 +336,152 @@ async fn a_media_server_refusing_its_version_hands_back_why() {
     assert_eq!(answered.status, StatusCode::UNAUTHORIZED);
     assert!(fake.sent("GET", "/Users").is_empty());
 }
+
+/// `fake` saying from now on that it runs `version`.
+fn runs(fake: &crate::fake::Fake, version: &str) {
+    fake.answering(json(
+        Method::GET,
+        "/System/Info/Public",
+        &json!({ "Version": version }),
+    ));
+}
+
+/// The version of each route `service` holds back, and since when.
+async fn held(service: &Arc<Service>) -> Option<Vec<(String, String, u64)>> {
+    service.held_back().await.map(|held| {
+        held.into_iter()
+            .map(|one| (one.route, one.version, one.since.seconds()))
+            .collect()
+    })
+}
+
+/// Say in `config` that every route held back was first found so at `since`.
+fn found_at(config: &Config, since: u64) {
+    let mut kept: serde_json::Value =
+        serde_json::from_str(&config.read(File::HeldBack)).unwrap_or_default();
+    for one in kept.as_array_mut().into_iter().flatten() {
+        if let Some(held) = one.pointer_mut("/held/since") {
+            *held = json!(since);
+        }
+    }
+    config.write(File::HeldBack, &kept.to_string());
+}
+
+#[tokio::test]
+async fn a_route_is_held_back_with_its_version_each_time_until_its_server_is_supported() {
+    let fake = upstream(Vec::new()).await;
+    let config = Config::new("held-back").with_upstream(&fake);
+    let service = config.service();
+
+    assert_eq!(held(&service).await, Some(Vec::new()));
+    runs(&fake, "12.1.0");
+    assert_eq!(held(&service).await, Some(Vec::new()));
+
+    passes(ASKED_AGAIN_AFTER).await;
+    let found = held(&service).await.unwrap_or_default();
+    assert_eq!(
+        found
+            .iter()
+            .map(|(route, version, _)| (route.as_str(), version.as_str()))
+            .collect::<Vec<_>>(),
+        [("jellyfin", "12.1.0")]
+    );
+    assert_eq!(held(&service).await, Some(found));
+
+    runs(&fake, "10.11.12");
+    passes(ASKED_AGAIN_AFTER).await;
+    assert_eq!(held(&service).await, Some(Vec::new()));
+    assert_eq!(config.read(File::HeldBack), "[]");
+}
+
+#[tokio::test]
+async fn since_when_a_route_is_held_back_outlasts_a_restart_and_another_unsupported_version() {
+    let fake = upstream(Vec::new()).await;
+    let config = Config::new("held-back-restarted").with_upstream(&fake);
+    runs(&fake, "12.1.0");
+    assert_eq!(
+        held(&config.service()).await.map(|held| held.len()),
+        Some(1)
+    );
+    found_at(&config, 7);
+
+    fake.answering(crate::fake::status(
+        Method::GET,
+        "/System/Info/Public",
+        StatusCode::SERVICE_UNAVAILABLE,
+    ));
+    let silent = config.service();
+    assert_eq!(
+        held(&silent).await,
+        Some(vec![("jellyfin".to_owned(), "12.1.0".to_owned(), 7)])
+    );
+    assert_eq!(users(&silent).await.status, StatusCode::SERVICE_UNAVAILABLE);
+
+    runs(&fake, "12.2.0");
+    assert_eq!(
+        held(&config.service()).await,
+        Some(vec![("jellyfin".to_owned(), "12.2.0".to_owned(), 7)])
+    );
+}
+
+#[tokio::test]
+async fn a_route_written_differently_is_no_longer_held_back_and_nothing_of_its_key_is_kept() {
+    let fake = upstream(Vec::new()).await;
+    let config = Config::new("held-back-rewritten").with_upstream(&fake);
+    let service = config.service();
+    runs(&fake, "12.1.0");
+    assert_eq!(held(&service).await.map(|held| held.len()), Some(1));
+    assert!(!config.read(File::HeldBack).contains(crate::fake::KEY));
+
+    rewrite(&config, "jellyfin", |one| one.majors = vec![10, 12]);
+
+    assert_eq!(held(&service).await, Some(Vec::new()));
+    assert_eq!(config.read(File::HeldBack), "[]");
+}
+
+#[tokio::test]
+async fn a_route_is_held_back_though_it_cannot_be_kept() {
+    let fake = upstream(Vec::new()).await;
+    let config = Config::new("held-back-unkept").with_upstream(&fake);
+    runs(&fake, "12.1.0");
+    let in_the_way = config.path().join("held-back.json.writing");
+    assert!(std::fs::create_dir_all(in_the_way).is_ok());
+
+    assert_eq!(
+        held(&config.service()).await.map(|held| held.len()),
+        Some(1)
+    );
+    assert_eq!(config.read(File::HeldBack), "");
+}
+
+#[tokio::test]
+async fn routes_not_written_hold_nothing_back_and_unreadable_ones_are_not_answered() {
+    let config = Config::new("held-back-unwritten");
+    assert_eq!(held(&config.service()).await, Some(Vec::new()));
+
+    config.write(File::Upstreams, "{");
+    assert_eq!(held(&config.service()).await, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn servers_that_never_answer_are_waited_for_together_and_not_for_long() {
+    let silent = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await;
+    let at = silent.as_ref().ok().and_then(|one| one.local_addr().ok());
+    let address = at.map(|at| format!("https://{at}")).unwrap_or_default();
+    let config = Config::new("held-back-silent").with_routes(&address);
+    let mut upstreams = Upstreams::read(&config.read(File::Upstreams))
+        .unwrap_or_else(|_| Upstreams::of(Vec::new()));
+    let second = upstreams.route("jellyfin").cloned().map(|mut one| {
+        "emby".clone_into(&mut one.route);
+        one.kind = crate::formats::gate::Kind::Emby;
+        one
+    });
+    assert!(second.is_some());
+    upstreams.upstreams.extend(second);
+    config.write(File::Upstreams, &upstreams.written());
+    let started = tokio::time::Instant::now();
+
+    assert_eq!(held(&config.service()).await, Some(Vec::new()));
+
+    assert!(started.elapsed() < crate::serving::ASKED_WITHIN * 2);
+}

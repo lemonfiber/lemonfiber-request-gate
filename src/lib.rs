@@ -9,7 +9,7 @@ use lemonfiber_contract::Spoken;
 pub const UPSTREAM: &str = "lemonfiber request gate";
 
 /// The minor of `request.gate` it knows every operation and field up to.
-const REQUEST_GATE_MINOR: u32 = 0;
+const REQUEST_GATE_MINOR: u32 = 1;
 
 /// The one contract it speaks, offering every operation of it.
 const SPEAKS: &[Spoken] = &[gate::speaking(REQUEST_GATE_MINOR)];

@@ -7,15 +7,19 @@
 //! reads half of one, and readable by the gate's own user alone.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use crate::files::replaced;
 use crate::formats::gate::{
     Accepted, Credential, Entry, File, Kind, Outcome, Record, Tokens, Upstream, Upstreams,
 };
 use crate::formats::{Pins, TokenHash};
+use crate::serving::Service;
 use async_trait::async_trait;
 use lemonfiber_ports::media;
 use lemonfiber_ports::service::{
-    Admitted, Failure, GateEntry, GateOutcome, GateRecord, Gated, Gating, PlexLink, Target,
+    Admitted, Failure, GateEntry, GateOutcome, GateRecord, Gated, Gating, HeldBack, PlexLink,
+    Target,
 };
 
 /// The name the gate gives itself in a failure.
@@ -24,22 +28,21 @@ const SERVICE: &str = "request-gate";
 /// How many lower-case hexadecimal digits a token's SHA-256 is written in.
 const HASH_DIGITS: usize = 64;
 
-/// Who may read what it holds: the gate's own user alone.
-const OWNER_ONLY: u32 = 0o600;
-
 /// The routes and the tokens, held in the configuration directory `config`, written one at
-/// a time.
+/// a time, and the `service` that answers the calls on them.
 pub(crate) struct Holding {
     config: PathBuf,
     writing: tokio::sync::Mutex<()>,
+    service: Arc<Service>,
 }
 
 impl Holding {
-    /// What is held in `config`.
-    pub(crate) fn in_directory(config: &Path) -> Self {
+    /// What is held in `config`, where `service` answers the calls.
+    pub(crate) fn in_directory(config: &Path, service: Arc<Service>) -> Self {
         Self {
             config: config.to_path_buf(),
             writing: tokio::sync::Mutex::new(()),
+            service,
         }
     }
 
@@ -56,38 +59,11 @@ impl Holding {
         self.replaced(files).await
     }
 
-    /// Write each of `files` whole, from a copy made afresh, so a copy left behind lends it
-    /// neither its permissions nor a link; the caller holds the write lock.
+    /// Write each of `files` whole; the caller holds the write lock.
     async fn replaced(&self, files: Vec<(File, String)>) -> Result<(), Failure> {
-        let config = self.config.clone();
-        let done = tokio::task::spawn_blocking(move || {
-            use std::io::Write as _;
-            use std::os::unix::fs::OpenOptionsExt as _;
-            for (file, text) in files {
-                let record = config.join(file.name());
-                let writing = config.join(format!("{}.writing", file.name()));
-                std::fs::remove_file(&writing).or_else(|error| {
-                    if error.kind() == std::io::ErrorKind::NotFound {
-                        Ok(())
-                    } else {
-                        Err(error)
-                    }
-                })?;
-                let mut out = std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .mode(OWNER_ONLY)
-                    .open(&writing)?;
-                out.write_all(text.as_bytes())?;
-                out.sync_all()?;
-                std::fs::rename(&writing, &record)?;
-            }
-            Ok::<(), std::io::Error>(())
-        })
-        .await;
-        done.ok()
-            .and_then(Result::ok)
-            .ok_or_else(|| refused("the routes could not be written"))
+        replaced(&self.config, files)
+            .await
+            .map_err(|_| refused("the routes could not be written"))
     }
 
     /// What `file` holds, none where it is not there, or why it cannot be read.
@@ -200,6 +176,13 @@ impl Gating for Holding {
             entries: entries.into_iter().map(entry).collect(),
             lost,
         })
+    }
+
+    async fn held_back(&self) -> Result<Vec<HeldBack>, Failure> {
+        self.service
+            .held_back()
+            .await
+            .ok_or_else(|| refused("the routes could not be read"))
     }
 }
 

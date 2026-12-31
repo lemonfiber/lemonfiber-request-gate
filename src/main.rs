@@ -102,6 +102,7 @@ async fn main() -> ExitCode {
             };
             let plex = serving::plex_routes(std::sync::Arc::clone(&service));
             let front = serving::front_routes(std::sync::Arc::clone(&service));
+            let speaking = speaking::serve(CONTRACT, &config, std::sync::Arc::clone(&service));
             tokio::select! {
                 code = serving::serve(LISTEN, serving::routes(service), stopped) => code,
                 code = serving::serve(PLEX, plex, std::future::pending()) => code,
@@ -109,7 +110,7 @@ async fn main() -> ExitCode {
                     eprintln!("request-gate: plex.tv's front is not answered on {FRONT}: {stopped}");
                     ExitCode::FAILURE
                 }
-                stopped = speaking::serve(CONTRACT, &config) => {
+                stopped = speaking => {
                     eprintln!("request-gate: request.gate is not answered on {CONTRACT}: {stopped:?}");
                     ExitCode::FAILURE
                 }

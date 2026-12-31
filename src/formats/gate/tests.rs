@@ -33,6 +33,7 @@ fn the_files_have_their_names_and_the_gate_its_port() {
     assert_eq!(File::Upstreams.name(), "upstreams.json");
     assert_eq!(File::Tokens.name(), "tokens.json");
     assert_eq!(File::Record.name(), "record.json");
+    assert_eq!(File::HeldBack.name(), "held-back.json");
     assert_eq!(PORT, 5057);
 }
 

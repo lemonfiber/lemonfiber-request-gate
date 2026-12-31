@@ -21,7 +21,7 @@ impl Config {
     }
 
     fn holding(&self) -> Holding {
-        Holding::in_directory(&self.0)
+        Holding::in_directory(&self.0, crate::fake::over(&self.0))
     }
 
     fn read(&self, file: File) -> String {
@@ -205,7 +205,8 @@ async fn a_route_with_a_token_that_is_no_sha256_or_a_curator_of_nothing_it_reach
 #[tokio::test]
 async fn what_cannot_be_written_is_refused() {
     let config = Config::new("unwritable");
-    let holding = Holding::in_directory(&config.0.join("missing"));
+    let missing = config.0.join("missing");
+    let holding = Holding::in_directory(&missing, crate::fake::over(&missing));
 
     assert!(matches!(
         holding.admit(&routes()).await,

@@ -59,6 +59,18 @@ pub(crate) const MAJOR: u32 = 10;
 /// The version an upstream reports unless a test says otherwise.
 pub(crate) const VERSION: &str = "10.11.11";
 
+/// The gate over the configuration directory `config`.
+pub(crate) fn over(config: &std::path::Path) -> Arc<Service> {
+    Service::new(
+        Settings {
+            config: config.to_path_buf(),
+            plex_tv_through: None,
+        },
+        crate::serving::client().unwrap_or_default(),
+        crate::serving::client().unwrap_or_default(),
+    )
+}
+
 /// A configuration directory of its own, removed when dropped.
 pub(crate) struct Config(PathBuf);
 
@@ -164,14 +176,7 @@ impl Config {
 
     /// The gate over this directory.
     pub(crate) fn service(&self) -> Arc<Service> {
-        Service::new(
-            Settings {
-                config: self.path(),
-                plex_tv_through: None,
-            },
-            crate::serving::client().unwrap_or_default(),
-            crate::serving::client().unwrap_or_default(),
-        )
+        over(&self.0)
     }
 
     /// The gate over this directory, reaching plex.tv at `plex_tv`.

@@ -9,6 +9,8 @@
 //!   while one replaces the other.
 //! - [`File::Record`], every call the gate refused and every removal it passed on,
 //!   written by the gate and read back by the core.
+//! - [`File::HeldBack`], each route nothing is forwarded on because of its media server's
+//!   version, written and read by the gate alone.
 //!
 //! The gate listens on [`PORT`] inside its own networks and publishes nothing.
 
@@ -36,6 +38,8 @@ pub enum File {
     Tokens,
     /// What the gate refused and what removals it passed on.
     Record,
+    /// The routes nothing is forwarded on because of their media server's version.
+    HeldBack,
 }
 
 impl File {
@@ -46,6 +50,7 @@ impl File {
             Self::Upstreams => "upstreams.json",
             Self::Tokens => "tokens.json",
             Self::Record => "record.json",
+            Self::HeldBack => "held-back.json",
         }
     }
 }

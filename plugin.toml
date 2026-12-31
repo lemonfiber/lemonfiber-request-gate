@@ -27,7 +27,7 @@ posture       = "confined"
 replaces      = "request-gate"
 provides      = ["request.gate"]
 contract      = 5058
-speaks        = ["request.gate@1"]
+speaks        = ["request.gate@1.1"]
 
 [service.env]
 LEMONFIBER_REQUEST_GATE_PLEX_TV_THROUGH = "http://request-gate-egress:3128"
@@ -37,6 +37,7 @@ operations = [
   "admit",
   "admit_tokens",
   "admitted",
+  "held_back",
   "record",
 ]
 

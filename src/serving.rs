@@ -23,7 +23,7 @@ use crate::settings::Settings;
 use crate::upstream::{passed, Plan, Reach, Stop};
 use crate::version::Versions;
 use crate::{arr, jellyfin, plex, plextv};
-use lemonfiber_ports::service::PlexLink;
+use lemonfiber_ports::service::{HeldBack, PlexLink};
 
 /// The path the image's health check asks.
 pub(crate) const HEALTH: &str = "/health";
@@ -31,6 +31,9 @@ pub(crate) const HEALTH: &str = "/health";
 /// The most of a call's body the gate reads: far more than any write on the list
 /// carries, and a bound on what one call can make it hold.
 const BODY: usize = 1024 * 1024;
+
+/// How long a media server is given to say its version before the core is answered.
+pub(crate) const ASKED_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What every call is answered with: the files, the client, the client pinned to the
 /// media server's certificates, and what each upstream answered when asked its version.
@@ -62,12 +65,43 @@ impl Service {
         plex_tv: &str,
     ) -> Arc<Self> {
         Arc::new(Self {
+            versions: Versions::kept_in(&settings.config),
             files: Files::new(settings.config),
             client,
             pinned: tokio::sync::Mutex::new(None),
-            versions: Versions::default(),
             plex_tv: PlexTv::at(plex_tv, through),
         })
+    }
+
+    /// Every route nothing is forwarded on because its media server runs a version the route
+    /// does not support, each server whose last answer is a minute old asked again first, all
+    /// at once and each for at most [`ASKED_WITHIN`]; nothing where the routes cannot be read.
+    pub(crate) async fn held_back(self: &Arc<Self>) -> Option<Vec<HeldBack>> {
+        let upstreams = match self.files.upstreams().await {
+            Routes::Unwritten => Vec::new(),
+            Routes::Unreadable => return None,
+            Routes::Written(routes) => routes.upstreams,
+        };
+        let mut asking = tokio::task::JoinSet::new();
+        for upstream in upstreams
+            .iter()
+            .filter(|one| one.kind.media().is_none())
+            .cloned()
+        {
+            let service = Arc::clone(self);
+            asking.spawn(async move {
+                if let Some(client) = service.client_for(&upstream).await {
+                    let reach = Reach {
+                        client: &client,
+                        upstream: &upstream,
+                    };
+                    let asked = service.versions.supported(&reach);
+                    let _ = tokio::time::timeout(ASKED_WITHIN, asked).await;
+                }
+            });
+        }
+        while asking.join_next().await.is_some() {}
+        Some(self.versions.held_back(&upstreams).await)
     }
 
     /// The client a call to the media server `upstream` reaches is sent with: one that

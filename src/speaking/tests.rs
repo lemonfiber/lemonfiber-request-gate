@@ -2,6 +2,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::fake::over;
 use crate::formats::gate::File;
 use crate::formats::TokenHash;
 use lemonfiber_adapter_kit::testing::unborne;
@@ -65,7 +66,7 @@ async fn served(config: &Config) -> Option<SocketAddr> {
         .ok()?;
     let at = listener.local_addr().ok()?;
     tokio::spawn(lemonfiber_adapter_kit::serving(
-        kit(plugin_key(), &config.0),
+        kit(plugin_key(), &config.0, over(&config.0)),
         listener,
         std::future::pending(),
     ));
@@ -92,7 +93,7 @@ fn free() -> Option<SocketAddr> {
 fn it_says_it_speaks_request_gate_for_itself() {
     let about = about();
 
-    assert_eq!(about.speaks, vec!["request.gate@1".to_owned()]);
+    assert_eq!(about.speaks, vec!["request.gate@1.1".to_owned()]);
     assert_eq!(about.upstream, UPSTREAM);
 }
 
@@ -101,7 +102,7 @@ async fn it_answers_every_operation_it_says_it_offers_and_no_other() {
     let config = Config::new("offers");
 
     assert_eq!(
-        unborne(&kit(plugin_key(), &config.0), &[]).await,
+        unborne(&kit(plugin_key(), &config.0, over(&config.0)), &[]).await,
         Vec::<String>::new()
     );
 }
@@ -130,6 +131,20 @@ async fn the_core_admits_routes_and_reads_them_back_over_the_contract() {
 }
 
 #[tokio::test]
+async fn the_core_reads_what_is_held_back_over_the_contract() {
+    let config = Config::new("held-back");
+    let core = served(&config)
+        .await
+        .and_then(|at| asked(at, &plugin_key()));
+    assert!(core.is_some());
+    let Some(core) = core else { return };
+
+    assert_eq!(core.held_back().await.ok(), Some(Vec::new()));
+    let _ = std::fs::write(config.0.join(File::Upstreams.name()), "{");
+    assert!(core.held_back().await.is_err());
+}
+
+#[tokio::test]
 async fn a_caller_without_the_plugins_key_is_refused_and_changes_nothing() {
     let config = Config::new("unkeyed");
     let stranger = served(&config)
@@ -150,8 +165,11 @@ async fn with_no_key_written_nothing_answers_on_the_contract_port() {
     assert!(at.is_some());
     let Some(at) = at else { return };
 
-    let waited =
-        tokio::time::timeout(std::time::Duration::from_millis(200), serve(at, &config.0)).await;
+    let waited = tokio::time::timeout(
+        std::time::Duration::from_millis(200),
+        serve(at, &config.0, over(&config.0)),
+    )
+    .await;
 
     assert!(waited.is_err());
     assert!(tokio::net::TcpStream::connect(at).await.is_err());
@@ -166,7 +184,7 @@ async fn with_its_key_written_it_answers_the_core_on_the_contract_port() {
     let Some(at) = at else { return };
 
     let path = config.0.clone();
-    let running = tokio::spawn(async move { serve(at, &path).await });
+    let running = tokio::spawn(async move { serve(at, &path, over(&path)).await });
     let core = asked(at, &plugin_key());
     let mut admitted = None;
     for _ in 0..250 {
@@ -192,5 +210,5 @@ async fn a_contract_port_already_taken_is_a_failure_to_serve() {
     let Ok(taken) = taken else { return };
     let Ok(at) = taken.local_addr() else { return };
 
-    assert!(serve(at, &config.0).await.is_err());
+    assert!(serve(at, &config.0, over(&config.0)).await.is_err());
 }

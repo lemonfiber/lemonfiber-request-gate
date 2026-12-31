@@ -1,11 +1,45 @@
-//! The gate's three files: the routes and the tokens, read on each use, and the record,
-//! written whole.
+//! The gate's files: the routes and the tokens, read on each use, and the record, written
+//! whole.
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::formats::gate::{File, Kept, Outcome, Record, Tokens, Upstreams};
 use tokio::sync::Mutex;
+
+/// Who may read what the gate holds: its own user alone.
+const OWNER_ONLY: u32 = 0o600;
+
+/// Write each of `files` in `config` whole, from a copy made afresh, so a copy left behind
+/// lends it neither its permissions nor a link.
+pub(crate) async fn replaced(config: &Path, files: Vec<(File, String)>) -> std::io::Result<()> {
+    let config = config.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        use std::io::Write as _;
+        use std::os::unix::fs::OpenOptionsExt as _;
+        for (file, text) in files {
+            let held = config.join(file.name());
+            let writing = config.join(format!("{}.writing", file.name()));
+            std::fs::remove_file(&writing).or_else(|error| {
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    Ok(())
+                } else {
+                    Err(error)
+                }
+            })?;
+            let mut out = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(OWNER_ONLY)
+                .open(&writing)?;
+            out.write_all(text.as_bytes())?;
+            out.sync_all()?;
+            std::fs::rename(&writing, &held)?;
+        }
+        Ok(())
+    })
+    .await?
+}
 
 /// The configuration directory, and the one lock that keeps two entries from writing
 /// the record at once.
@@ -88,7 +122,7 @@ async fn read(config: &Path, file: File) -> Option<String> {
 }
 
 /// Seconds since the Unix epoch.
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs())
