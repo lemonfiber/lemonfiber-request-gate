@@ -17,11 +17,7 @@ fn every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_w
 #[test]
 fn the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it() {
     assert_eq!(
-        unsaid(
-            root(),
-            "request-gate",
-            &lemonfiber_request_gate::about().speaks
-        ),
+        unsaid(root(), "request-gate", &lemonfiber_request_gate::about()),
         Vec::<String>::new()
     );
 }

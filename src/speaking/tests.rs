@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::formats::gate::File;
 use crate::formats::TokenHash;
+use lemonfiber_adapter_kit::testing::unborne;
 use lemonfiber_adapter_kit::web::Web;
 use lemonfiber_contract::capabilities::request::gate;
 use lemonfiber_contract::Contracted;
@@ -93,6 +94,16 @@ fn it_says_it_speaks_request_gate_for_itself() {
 
     assert_eq!(about.speaks, vec!["request.gate@1".to_owned()]);
     assert_eq!(about.upstream, UPSTREAM);
+}
+
+#[tokio::test]
+async fn it_answers_every_operation_it_says_it_offers_and_no_other() {
+    let config = Config::new("offers");
+
+    assert_eq!(
+        unborne(&kit(plugin_key(), &config.0), &[]).await,
+        Vec::<String>::new()
+    );
 }
 
 #[tokio::test]

@@ -32,6 +32,14 @@ speaks        = ["request.gate@1"]
 [service.env]
 LEMONFIBER_REQUEST_GATE_PLEX_TV_THROUGH = "http://request-gate-egress:3128"
 
+[service.offers."request.gate@1"]
+operations = [
+  "admit",
+  "admit_tokens",
+  "admitted",
+  "record",
+]
+
 [[service]]
 id            = "request-gate-egress"
 name          = "Request gate egress"

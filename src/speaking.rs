@@ -9,13 +9,13 @@ use std::sync::Arc;
 
 use lemonfiber_adapter_kit::Kit;
 use lemonfiber_contract::capabilities::request::gate;
-use lemonfiber_request_gate::about;
+use lemonfiber_request_gate::statement;
 
 use crate::holding::Holding;
 
 /// `request.gate`, served under `key` from what is held in `config`.
 pub(crate) fn kit(key: String, config: &Path) -> Kit {
-    Kit::new(key, about()).serving(gate::served(Arc::new(Holding::in_directory(config))))
+    Kit::new(key, statement()).serving(gate::served(Arc::new(Holding::in_directory(config))))
 }
 
 /// Answer the core on `at` under the plugin's key in `config`, for as long as the gate
