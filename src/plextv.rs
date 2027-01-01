@@ -14,17 +14,17 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use axum::http::{header, HeaderValue, Method, StatusCode};
-use axum::response::{IntoResponse, Response};
 use axum::Json;
+use axum::http::{HeaderValue, Method, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use lemonfiber_ports::service::{OutsideAccount, OutsideServer, PlexLink, PlexMember};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
 use crate::asked::Asked;
 use crate::formats::TokenHash;
 use crate::plex::TOKEN;
-use crate::upstream::{passed, Stop};
+use crate::upstream::{Stop, passed};
 
 /// Where plex.tv answers.
 pub(crate) const BASE: &str = "https://plex.tv";

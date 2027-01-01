@@ -1,7 +1,7 @@
 use crate::formats::gate::{Credential, Kind, Upstream};
-use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 
-use super::{kept, Built, Reach, Stop};
+use super::{Built, Reach, Stop, kept};
 use crate::fake::{raw, status, upstream};
 
 fn route(address: &str) -> Upstream {

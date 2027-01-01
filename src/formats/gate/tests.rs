@@ -1,6 +1,6 @@
 use super::{
-    Accepted, Credential, File, Kept, Kind, Outcome, Record, Tokens, Upstream, Upstreams, FORMAT,
-    PORT,
+    Accepted, Credential, FORMAT, File, Kept, Kind, Outcome, PORT, Record, Tokens, Upstream,
+    Upstreams,
 };
 use crate::formats::{Pins, TokenHash};
 
