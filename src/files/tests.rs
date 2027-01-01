@@ -1,6 +1,6 @@
 use crate::formats::gate::{File, Outcome, Record};
 
-use super::{now, Files, Routes};
+use super::{Files, Routes, now};
 use crate::fake::{Config, TV_TOKEN};
 
 #[tokio::test]
@@ -60,10 +60,12 @@ async fn each_entry_is_added_after_the_last() {
     );
     let after = now();
     assert!(before > 0);
-    assert!(record
-        .entries
-        .iter()
-        .all(|one| (before..=after).contains(&one.at)));
+    assert!(
+        record
+            .entries
+            .iter()
+            .all(|one| (before..=after).contains(&one.at))
+    );
 }
 
 #[tokio::test]

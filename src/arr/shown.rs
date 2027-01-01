@@ -7,7 +7,7 @@ use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
     CatalogueEntry, CuratedTitle, CuratorId, DownloadState, Downloading, RegisteredFolder,
 };
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::upstream::Stop;
 

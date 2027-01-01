@@ -10,16 +10,16 @@ use std::sync::{Arc, Mutex};
 
 use crate::formats::gate::{Accepted, Credential, File, Kind, Tokens, Upstream, Upstreams};
 use crate::formats::{Pins, TokenHash};
-use axum::body::{to_bytes, Body, Bytes};
+use axum::Router;
+use axum::body::{Body, Bytes, to_bytes};
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::Router;
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tower::ServiceExt;
 
-use crate::serving::{routes, Service};
+use crate::serving::{Service, routes};
 use crate::settings::Settings;
 use lemonfiber_ports::service::PlexLink;
 

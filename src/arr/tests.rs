@@ -1,10 +1,10 @@
 use axum::body::Body;
 use axum::http::Method;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::fake::{
-    ask, body, curate, upstream, Answer, Answered, Config, Fake, MOVIES_ROUTE, MOVIES_TOKEN,
-    TV_TOKEN,
+    Answer, Answered, Config, Fake, MOVIES_ROUTE, MOVIES_TOKEN, TV_TOKEN, ask, body, curate,
+    upstream,
 };
 
 mod additions;

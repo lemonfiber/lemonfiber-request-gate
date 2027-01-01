@@ -5,7 +5,7 @@
 //! request from them.
 
 use axum::body::Bytes;
-use axum::http::{header, HeaderMap, HeaderName, Method, Uri};
+use axum::http::{HeaderMap, HeaderName, Method, Uri, header};
 
 /// One call, as the request service made it.
 #[derive(Clone)]

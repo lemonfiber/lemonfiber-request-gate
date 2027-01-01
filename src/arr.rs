@@ -10,15 +10,15 @@
 mod shown;
 mod written;
 
+use axum::Json;
 use axum::http::{HeaderName, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use lemonfiber_ports::media::Kind;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::asked::Asked;
 use crate::curator::Curator;
-use crate::shape::{object, parameters, required, Shape};
+use crate::shape::{Shape, object, parameters, required};
 use crate::upstream::Stop;
 
 /// The query parameter Seerr sends its token in.
